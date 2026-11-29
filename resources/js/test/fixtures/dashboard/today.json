@@ -3,7 +3,6 @@
     {
       "dog": {
         "id": 1,
-        "slug": "maple",
         "name": "Maple",
         "breed": "Golden Retriever",
         "weight": "62.00",
@@ -25,7 +24,8 @@
                 "unit": "cup",
                 "food_name": "Purina Pro Plan Sensitive Skin",
                 "skip_reason": null,
-                "was_skipped": false
+                "was_skipped": false,
+                "notes": "Ate slowly"
               }
             ]
           },
@@ -100,7 +100,6 @@
     {
       "dog": {
         "id": 2,
-        "slug": "biscuit",
         "name": "Biscuit",
         "breed": "French Bulldog",
         "weight": "24.00",
@@ -127,7 +126,8 @@
                 "unit": "cup",
                 "food_name": "Wellness CORE Small Breed",
                 "skip_reason": "Not hungry",
-                "was_skipped": true
+                "was_skipped": true,
+                "notes": null
               }
             ]
           }

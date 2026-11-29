@@ -11,17 +11,15 @@ export interface FeedingPlanPayload {
   notes?: string | null
 }
 
-export async function fetchFeedingPlans(dogSlug: string): Promise<FeedingPlan[]> {
-  return unwrap(await api.get<{ data: FeedingPlan[] }>(`/api/dogs/${dogSlug}/feeding-plans`))
+export async function fetchFeedingPlans(dogId: number): Promise<FeedingPlan[]> {
+  return unwrap(await api.get<{ data: FeedingPlan[] }>(`/api/dogs/${dogId}/feeding-plans`))
 }
 
 export async function createFeedingPlan(
-  dogSlug: string,
+  dogId: number,
   payload: FeedingPlanPayload
 ): Promise<FeedingPlan> {
-  return unwrap(
-    await api.post<{ data: FeedingPlan }>(`/api/dogs/${dogSlug}/feeding-plans`, payload)
-  )
+  return unwrap(await api.post<{ data: FeedingPlan }>(`/api/dogs/${dogId}/feeding-plans`, payload))
 }
 
 export async function updateFeedingPlan(

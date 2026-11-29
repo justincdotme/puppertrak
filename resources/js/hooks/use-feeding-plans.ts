@@ -7,42 +7,42 @@ import {
 } from '@/api/feeding-plans'
 import type { FeedingPlanPayload } from '@/api/feeding-plans'
 
-export function useFeedingPlans(dogSlug: string) {
+export function useFeedingPlans(dogId: number) {
   return useQuery({
-    queryKey: ['dogs', dogSlug, 'feeding-plans'],
-    queryFn: () => fetchFeedingPlans(dogSlug),
-    enabled: Boolean(dogSlug),
+    queryKey: ['dogs', dogId, 'feeding-plans'],
+    queryFn: () => fetchFeedingPlans(dogId),
+    enabled: dogId > 0,
   })
 }
 
-export function useCreateFeedingPlan(dogSlug: string) {
+export function useCreateFeedingPlan(dogId: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (payload: FeedingPlanPayload) => createFeedingPlan(dogSlug, payload),
+    mutationFn: (payload: FeedingPlanPayload) => createFeedingPlan(dogId, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dogs', dogSlug] })
+      queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }
 
-export function useUpdateFeedingPlan(dogSlug: string, id: number) {
+export function useUpdateFeedingPlan(dogId: number, id: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (payload: Partial<FeedingPlanPayload>) => updateFeedingPlan(id, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dogs', dogSlug] })
+      queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }
 
-export function useDeleteFeedingPlan(dogSlug: string) {
+export function useDeleteFeedingPlan(dogId: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => deleteFeedingPlan(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dogs', dogSlug] })
+      queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })

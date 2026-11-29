@@ -23,11 +23,11 @@ export function useDogsIncludingHidden() {
   })
 }
 
-export function useDog(slug: string) {
+export function useDog(id: number) {
   return useQuery({
-    queryKey: ['dogs', slug],
-    queryFn: () => fetchDog(slug),
-    enabled: Boolean(slug),
+    queryKey: ['dogs', id],
+    queryFn: () => fetchDog(id),
+    enabled: id > 0,
   })
 }
 
@@ -42,10 +42,10 @@ export function useCreateDog() {
   })
 }
 
-export function useUpdateDog(slug: string) {
+export function useUpdateDog(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (payload: Partial<DogPayload>) => updateDog(slug, payload),
+    mutationFn: (payload: Partial<DogPayload>) => updateDog(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
@@ -56,7 +56,7 @@ export function useUpdateDog(slug: string) {
 export function useArchiveDog() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (slug: string) => archiveDog(slug),
+    mutationFn: (id: number) => archiveDog(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
@@ -67,7 +67,7 @@ export function useArchiveDog() {
 export function useUnarchiveDog() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (slug: string) => unarchiveDog(slug),
+    mutationFn: (id: number) => unarchiveDog(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
@@ -78,7 +78,7 @@ export function useUnarchiveDog() {
 export function useHideDog() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (slug: string) => hideDog(slug),
+    mutationFn: (id: number) => hideDog(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
@@ -89,7 +89,7 @@ export function useHideDog() {
 export function useUnhideDog() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (slug: string) => unhideDog(slug),
+    mutationFn: (id: number) => unhideDog(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })

@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import React from 'react'
@@ -7,6 +8,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { FeedSheet } from './feed-sheet'
 import { NotificationProvider } from '@/components/app/notifications'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { server } from '@/test/server'
+import updatedFeedingLog from '@/test/fixtures/feeding-logs/updated.json'
 import type { DogToday, FeedingLogEntry, FeedingPlan, FeedingScheduleEntry } from '@/api/types'
 
 function renderSheet(props: {
@@ -34,7 +37,7 @@ function renderSheet(props: {
             React.createElement(FeedSheet, {
               open: props.open,
               onOpenChange: props.onOpenChange ?? vi.fn(),
-              dogSlug: 'maple',
+              dogId: 1,
               plans: props.plans,
               dogToday: props.dogToday,
               entry: props.entry,
@@ -51,7 +54,6 @@ function makeDogToday(schedule: FeedingScheduleEntry[]): DogToday {
   return {
     dog: {
       id: 1,
-      slug: 'maple',
       name: 'Maple',
       breed: 'Golden Retriever',
       weight: '62.00',
@@ -149,6 +151,7 @@ describe('FeedSheet', () => {
             food_name: 'Purina',
             skip_reason: null,
             was_skipped: false,
+            notes: null,
           },
         ],
       },
@@ -180,6 +183,7 @@ describe('FeedSheet', () => {
             food_name: 'Purina',
             skip_reason: null,
             was_skipped: false,
+            notes: null,
           },
         ],
       },
@@ -195,6 +199,7 @@ describe('FeedSheet', () => {
             food_name: 'Purina',
             skip_reason: null,
             was_skipped: false,
+            notes: null,
           },
         ],
       },
@@ -204,6 +209,40 @@ describe('FeedSheet', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Unscheduled meal')).toBeInTheDocument()
+    })
+  })
+
+  it('prefills the saved note when editing and sends null once it is cleared', async () => {
+    const user = userEvent.setup()
+    const patches: Record<string, unknown>[] = []
+    server.use(
+      http.patch('/api/feeding-logs/:id', async ({ request }) => {
+        patches.push((await request.json()) as Record<string, unknown>)
+        return HttpResponse.json(updatedFeedingLog)
+      })
+    )
+    const logEntry: FeedingLogEntry = {
+      log_id: 5,
+      logged_at: '2026-09-07T07:05:00-07:00',
+      amount: '1.00',
+      unit: 'cup',
+      food_name: 'Purina',
+      skip_reason: null,
+      was_skipped: false,
+      notes: 'Ate slowly',
+    }
+    const entry: FeedingScheduleEntry = { time: '07:00', status: 'fed', logs: [logEntry] }
+
+    renderSheet({ open: true, dogToday: makeDogToday([entry]), entry, logEntry })
+
+    const notes = await screen.findByLabelText('Notes (optional)')
+    expect(notes).toHaveValue('Ate slowly')
+
+    await user.clear(notes)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => {
+      expect(patches).toEqual([expect.objectContaining({ notes: null })])
     })
   })
 })

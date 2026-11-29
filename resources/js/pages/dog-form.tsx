@@ -124,14 +124,16 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export function DogFormPage() {
-  const { slug } = useParams<{ slug: string }>()
-  const isEdit = !!slug
-  const { data: existing, isLoading } = useDog(slug ?? '')
+  const { id: rawId } = useParams<{ id: string }>()
+  const dogId = Number(rawId) || 0
+  const isEdit = rawId !== undefined
+  const { data: existing, isLoading } = useDog(dogId)
 
+  if (isEdit && !dogId) return <Navigate to="/" replace />
   if (isEdit && isLoading) return null
   if (isEdit && !existing) return <Navigate to="/" replace />
 
-  return <DogFormInner key={slug ?? 'new'} existing={existing} />
+  return <DogFormInner key={dogId || 'new'} existing={existing} />
 }
 
 interface DogFormInnerProps {
@@ -144,13 +146,13 @@ function DogFormInner({ existing }: DogFormInnerProps) {
   const { data: foods } = useFoods()
 
   const isEdit = !!existing
-  const slug = existing?.slug ?? ''
+  const dogId = existing?.id ?? 0
   const createDog = useCreateDog()
-  const updateDog = useUpdateDog(slug)
+  const updateDog = useUpdateDog(dogId)
   const archiveDog = useArchiveDog()
   const unarchiveDog = useUnarchiveDog()
-  const createPlan = useCreateFeedingPlan(slug)
-  const updatePlan = useUpdateFeedingPlan(slug, existing?.feeding_plans?.[0]?.id ?? 0)
+  const createPlan = useCreateFeedingPlan(dogId)
+  const updatePlan = useUpdateFeedingPlan(dogId, existing?.feeding_plans?.[0]?.id ?? 0)
 
   const form = useForm<z.input<typeof schema>, unknown, DogFormValues>({
     resolver: zodResolver(schema),
@@ -203,7 +205,7 @@ function DogFormInner({ existing }: DogFormInnerProps) {
           } else if (planPayload) {
             createPlan.mutate(planPayload)
           }
-          navigate('/dogs/' + existing.slug)
+          navigate('/dogs/' + existing.id)
         },
         onError: () => notify('Failed to update dog.'),
       })
@@ -211,7 +213,7 @@ function DogFormInner({ existing }: DogFormInnerProps) {
       createDog.mutate(dogPayload, {
         onSuccess: created => {
           if (planPayload) {
-            createFeedingPlan(created.slug, planPayload)
+            createFeedingPlan(created.id, planPayload)
               .then(() => navigate('/'))
               .catch(() => {
                 notify('Dog saved but the feeding plan failed.')
@@ -229,7 +231,7 @@ function DogFormInner({ existing }: DogFormInnerProps) {
   function handleArchive() {
     if (!existing) return
     if (!window.confirm(`Archive ${existing.name}? They will disappear from the dashboard.`)) return
-    archiveDog.mutate(existing.slug, {
+    archiveDog.mutate(existing.id, {
       onSuccess: () => navigate('/'),
       onError: () => notify('Failed to archive.'),
     })
@@ -237,8 +239,8 @@ function DogFormInner({ existing }: DogFormInnerProps) {
 
   function handleUnarchive() {
     if (!existing) return
-    unarchiveDog.mutate(existing.slug, {
-      onSuccess: () => navigate('/dogs/' + existing.slug),
+    unarchiveDog.mutate(existing.id, {
+      onSuccess: () => navigate('/dogs/' + existing.id),
       onError: () => notify('Failed to unarchive.'),
     })
   }
@@ -501,7 +503,7 @@ function DogFormInner({ existing }: DogFormInnerProps) {
               variant="outline"
               size="xl"
               className="flex-none"
-              onClick={() => navigate(existing ? '/dogs/' + existing.slug : '/')}
+              onClick={() => navigate(existing ? '/dogs/' + existing.id : '/')}
             >
               Cancel
             </Button>

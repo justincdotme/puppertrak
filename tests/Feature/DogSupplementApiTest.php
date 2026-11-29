@@ -22,7 +22,7 @@ class DogSupplementApiTest extends TestCase
         $dog = Dog::factory()->create();
         DogSupplement::factory()->for($dog)->count(2)->create();
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}/supplements");
+        $response = $this->getJson("/api/dogs/{$dog->id}/supplements");
 
         $response->assertOk()->assertJsonCount(2, 'data');
     }
@@ -35,7 +35,7 @@ class DogSupplementApiTest extends TestCase
         $dog        = Dog::factory()->create();
         $supplement = Supplement::factory()->create(['default_unit' => 'pump']);
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/supplements", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/supplements", [
             'supplement_id' => $supplement->id,
             'dose'          => 1,
             'times'         => ['07:00'],
@@ -54,7 +54,7 @@ class DogSupplementApiTest extends TestCase
         $dog        = Dog::factory()->create();
         $supplement = Supplement::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/supplements", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/supplements", [
             'supplement_id' => $supplement->id,
             'dose'          => -1,
         ]);
@@ -70,7 +70,7 @@ class DogSupplementApiTest extends TestCase
         $dog        = Dog::factory()->create();
         $supplement = Supplement::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/supplements", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/supplements", [
             'supplement_id' => $supplement->id,
             'dose'          => 1,
             'times'         => ['not-a-time'],
@@ -87,7 +87,7 @@ class DogSupplementApiTest extends TestCase
         $dog        = Dog::factory()->create();
         $supplement = Supplement::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/supplements", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/supplements", [
             'supplement_id' => $supplement->id,
             'dose'          => 1,
             'times'         => [],

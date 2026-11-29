@@ -68,8 +68,8 @@ export function HistoryPage() {
   const [toDate, setToDate] = useState(todayIso())
 
   const filters = useMemo(() => {
-    const params: { dog?: string; from?: string; to?: string } = {}
-    if (dogFilter !== 'all') params.dog = dogFilter
+    const params: { dog?: number; from?: string; to?: string } = {}
+    if (dogFilter !== 'all') params.dog = Number(dogFilter)
     if (fromDate) params.from = fromDate
     if (toDate) params.to = toDate
     return params
@@ -113,7 +113,7 @@ export function HistoryPage() {
               <SelectContent>
                 <SelectItem value="all">All dogs</SelectItem>
                 {(dogs ?? []).map(d => (
-                  <SelectItem key={d.slug} value={d.slug}>
+                  <SelectItem key={d.id} value={String(d.id)}>
                     {d.name}
                   </SelectItem>
                 ))}
@@ -156,7 +156,7 @@ export function HistoryPage() {
         open={editOpen}
         onOpenChange={setEditOpen}
         entry={editEntry}
-        dogSlug={editDog?.slug}
+        dogId={editDog?.id}
         feedTimes={editDog?.feed_times ?? []}
       />
     </div>

@@ -59,7 +59,6 @@ class TodayService
         return [
             'dog' => [
                 'id'                   => $dog->id,
-                'slug'                 => $dog->slug,
                 'name'                 => $dog->name,
                 'breed'                => $dog->breed,
                 'weight'               => $dog->weight,
@@ -222,6 +221,7 @@ class TodayService
                     'food_name'   => $log->food?->name,
                     'skip_reason' => $log->skip_reason,
                     'was_skipped' => $log->was_skipped,
+                    'notes'       => $log->notes,
                 ])->all(),
             ];
         }

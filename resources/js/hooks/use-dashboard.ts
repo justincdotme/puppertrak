@@ -5,10 +5,10 @@ export function useDashboard() {
   return useQuery({ queryKey: ['dashboard'], queryFn: fetchDashboard })
 }
 
-export function useDogToday(slug: string) {
+export function useDogToday(id: number) {
   return useQuery({
-    queryKey: ['dogs', slug, 'today'],
-    queryFn: () => fetchDogToday(slug),
-    enabled: Boolean(slug),
+    queryKey: ['dogs', id, 'today'],
+    queryFn: () => fetchDogToday(id),
+    enabled: id > 0,
   })
 }

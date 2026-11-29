@@ -5,7 +5,7 @@ import type { FeedingLog } from './types'
 const unwrap = <T>(res: AxiosResponse<{ data: T }>): T => res.data.data
 
 export interface FeedingLogFilters {
-  dog?: string
+  dog?: number
   from?: string
   to?: string
 }
@@ -26,10 +26,10 @@ export async function fetchFeedingLogs(filters: FeedingLogFilters = {}): Promise
 }
 
 export async function createFeedingLog(
-  dogSlug: string,
+  dogId: number,
   payload: FeedingLogPayload
 ): Promise<FeedingLog> {
-  return unwrap(await api.post<{ data: FeedingLog }>(`/api/dogs/${dogSlug}/feeding-logs`, payload))
+  return unwrap(await api.post<{ data: FeedingLog }>(`/api/dogs/${dogId}/feeding-logs`, payload))
 }
 
 export async function updateFeedingLog(

@@ -30,13 +30,13 @@ type HealthNoteValues = z.infer<typeof schema>
 interface HealthNoteSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  dogSlug: string
+  dogId: number
   note?: HealthNote
 }
 
-export function HealthNoteSheet({ open, onOpenChange, dogSlug, note }: HealthNoteSheetProps) {
-  const createNote = useCreateHealthNote(dogSlug)
-  const updateNote = useUpdateHealthNote(dogSlug, note?.id ?? 0)
+export function HealthNoteSheet({ open, onOpenChange, dogId, note }: HealthNoteSheetProps) {
+  const createNote = useCreateHealthNote(dogId)
+  const updateNote = useUpdateHealthNote(dogId, note?.id ?? 0)
   const { notify } = useNotification()
 
   const isEdit = !!note

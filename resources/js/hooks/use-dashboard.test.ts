@@ -19,7 +19,7 @@ describe('useDashboard', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
     expect(result.current.data).toHaveLength(dashboardFixture.data.length)
-    expect(result.current.data?.[0]?.dog.slug).toBe('maple')
+    expect(result.current.data?.[0]?.dog.name).toBe('Maple')
     expect(result.current.data?.[1]?.alerts.feeding_missed).toBe(true)
   })
 })

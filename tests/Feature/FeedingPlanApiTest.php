@@ -22,7 +22,7 @@ class FeedingPlanApiTest extends TestCase
         $dog = Dog::factory()->create();
         FeedingPlan::factory()->for($dog)->count(2)->create();
 
-        $this->getJson("/api/dogs/{$dog->slug}/feeding-plans")
+        $this->getJson("/api/dogs/{$dog->id}/feeding-plans")
             ->assertOk()
             ->assertJsonCount(2, 'data');
     }
@@ -35,7 +35,7 @@ class FeedingPlanApiTest extends TestCase
         $dog  = Dog::factory()->create();
         $food = Food::factory()->create(['name' => 'Wellness CORE Small Breed']);
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/feeding-plans", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/feeding-plans", [
             'food_id' => $food->id,
             'amount'  => '0.75',
             'unit'    => 'cup',
@@ -54,7 +54,7 @@ class FeedingPlanApiTest extends TestCase
     {
         $dog = Dog::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/feeding-plans", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/feeding-plans", [
             'food_id' => 999,
             'amount'  => '1.00',
             'unit'    => 'cup',

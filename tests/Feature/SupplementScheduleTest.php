@@ -234,7 +234,7 @@ class SupplementScheduleTest extends TestCase
         $dog        = Dog::factory()->create();
         $supplement = Supplement::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/supplements", array_merge([
+        $response = $this->postJson("/api/dogs/{$dog->id}/supplements", array_merge([
             'supplement_id' => $supplement->id,
             'dose'          => 1,
         ], $payload));
@@ -244,8 +244,6 @@ class SupplementScheduleTest extends TestCase
     }
 
     /**
-     * Verify interval schedule with all required fields is accepted.
-     *
      * @return void
      */
     public function test_store_accepts_valid_interval_schedule(): void
@@ -253,7 +251,7 @@ class SupplementScheduleTest extends TestCase
         $dog        = Dog::factory()->create();
         $supplement = Supplement::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/supplements", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/supplements", [
             'supplement_id' => $supplement->id,
             'dose'          => 1,
             'frequency'     => 'interval',
@@ -278,7 +276,7 @@ class SupplementScheduleTest extends TestCase
         $dog        = Dog::factory()->create();
         $supplement = Supplement::factory()->create();
 
-        $withTimes = $this->postJson("/api/dogs/{$dog->slug}/supplements", [
+        $withTimes = $this->postJson("/api/dogs/{$dog->id}/supplements", [
             'supplement_id' => $supplement->id,
             'dose'          => 1,
             'times'         => ['07:00'],
@@ -287,7 +285,7 @@ class SupplementScheduleTest extends TestCase
         $withTimes->assertCreated()
             ->assertJsonPath('data.frequency', 'daily');
 
-        $withoutTimes = $this->postJson("/api/dogs/{$dog->slug}/supplements", [
+        $withoutTimes = $this->postJson("/api/dogs/{$dog->id}/supplements", [
             'supplement_id' => $supplement->id,
             'dose'          => 1,
         ]);
@@ -297,8 +295,6 @@ class SupplementScheduleTest extends TestCase
     }
 
     /**
-     * Verify resource includes interval schedule fields.
-     *
      * @return void
      */
     public function test_resource_exposes_schedule_fields(): void
@@ -311,7 +307,7 @@ class SupplementScheduleTest extends TestCase
             'times'         => ['08:00'],
         ]);
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}/supplements");
+        $response = $this->getJson("/api/dogs/{$dog->id}/supplements");
 
         $response->assertOk();
 
@@ -384,8 +380,6 @@ class SupplementScheduleTest extends TestCase
     }
 
     /**
-     * Verify daily schedules without specific times never show overdue alerts.
-     *
      * @return void
      */
     public function test_daily_without_time_never_triggers_overdue_alert(): void
@@ -405,8 +399,6 @@ class SupplementScheduleTest extends TestCase
     }
 
     /**
-     * Verify interval schedules without specific times never show overdue alerts.
-     *
      * @return void
      */
     public function test_interval_without_time_never_triggers_overdue_alert(): void
@@ -428,8 +420,6 @@ class SupplementScheduleTest extends TestCase
     }
 
     /**
-     * Verify hidden dogs do not appear in today endpoint even with active schedules.
-     *
      * @return void
      */
     public function test_hidden_dog_excluded_from_dashboard_with_schedules(): void

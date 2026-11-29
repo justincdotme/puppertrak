@@ -36,7 +36,7 @@ function buildTree(queryClient: QueryClient, props: SheetProps) {
             open: props.open ?? true,
             onOpenChange: vi.fn(),
             entry: props.entry,
-            dogSlug: 'maple',
+            dogId: 1,
             feedTimes: props.feedTimes,
           })
         )

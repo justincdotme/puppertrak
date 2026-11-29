@@ -189,7 +189,7 @@ class SupplementTodayTest extends TestCase
         }
 
         Carbon::setTestNow(Carbon::parse($now));
-        $response = $this->getJson("/api/dogs/{$dog->slug}/today")->assertOk();
+        $response = $this->getJson("/api/dogs/{$dog->id}/today")->assertOk();
 
         $actual = array_map(fn (array $entry): array => [
             'time'   => $entry['time'],

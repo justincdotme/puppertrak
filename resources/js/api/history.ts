@@ -4,8 +4,8 @@ import type { HistoryDay } from './types'
 
 const unwrap = <T>(res: AxiosResponse<{ data: T }>): T => res.data.data
 
-export async function fetchDogHistory(dogSlug: string, days = 7): Promise<HistoryDay[]> {
+export async function fetchDogHistory(dogId: number, days = 7): Promise<HistoryDay[]> {
   return unwrap(
-    await api.get<{ data: HistoryDay[] }>(`/api/dogs/${dogSlug}/history`, { params: { days } })
+    await api.get<{ data: HistoryDay[] }>(`/api/dogs/${dogId}/history`, { params: { days } })
   )
 }

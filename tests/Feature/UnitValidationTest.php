@@ -21,7 +21,7 @@ class UnitValidationTest extends TestCase
         $dog  = Dog::factory()->create();
         $food = Food::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/feeding-plans", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/feeding-plans", [
             'food_id' => $food->id,
             'amount'  => '1.00',
         ]);
@@ -37,7 +37,7 @@ class UnitValidationTest extends TestCase
         $dog  = Dog::factory()->create();
         $food = Food::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/feeding-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/feeding-logs", [
             'food_id' => $food->id,
             'amount'  => '1.00',
         ]);
@@ -53,7 +53,7 @@ class UnitValidationTest extends TestCase
         $dog  = Dog::factory()->create();
         $food = Food::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/feeding-plans", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/feeding-plans", [
             'food_id' => $food->id,
             'amount'  => '0.75',
             'unit'    => 'scoop',
@@ -90,7 +90,7 @@ class UnitValidationTest extends TestCase
     {
         $dog = Dog::factory()->create();
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}");
+        $response = $this->getJson("/api/dogs/{$dog->id}");
 
         $response->assertOk();
         $data = $response->json('data');

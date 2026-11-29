@@ -56,8 +56,8 @@ describe('SettingsPage', () => {
     const hideCalls: string[] = []
 
     server.use(
-      http.post('/api/dogs/:slug/hide', ({ params }) => {
-        hideCalls.push(String(params.slug))
+      http.post('/api/dogs/:id/hide', ({ params }) => {
+        hideCalls.push(String(params.id))
         return HttpResponse.json(hideResponse)
       })
     )
@@ -75,7 +75,7 @@ describe('SettingsPage', () => {
     await user.click(firstSwitch)
 
     await waitFor(() => {
-      expect(hideCalls).toEqual(['maple'])
+      expect(hideCalls).toEqual(['1'])
     })
   })
 
@@ -84,8 +84,8 @@ describe('SettingsPage', () => {
     const unhideCalls: string[] = []
 
     server.use(
-      http.post('/api/dogs/:slug/unhide', ({ params }) => {
-        unhideCalls.push(String(params.slug))
+      http.post('/api/dogs/:id/unhide', ({ params }) => {
+        unhideCalls.push(String(params.id))
         return HttpResponse.json({ data: { ...hideResponse.data, hidden_at: null } })
       })
     )
@@ -103,7 +103,7 @@ describe('SettingsPage', () => {
     await user.click(thirdSwitch)
 
     await waitFor(() => {
-      expect(unhideCalls).toEqual(['odie'])
+      expect(unhideCalls).toEqual(['5'])
     })
   })
 
@@ -111,7 +111,7 @@ describe('SettingsPage', () => {
     const user = userEvent.setup()
 
     server.use(
-      http.post('/api/dogs/:slug/hide', () => {
+      http.post('/api/dogs/:id/hide', () => {
         return new HttpResponse(null, { status: 500 })
       })
     )
