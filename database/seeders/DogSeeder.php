@@ -15,7 +15,7 @@ class DogSeeder extends Seeder
     public function run(): void
     {
         Dog::updateOrCreate(
-            ['slug' => 'maple'],
+            ['name' => 'Maple'],
             [
                 'name'                  => 'Maple',
                 'breed'                 => 'Golden Retriever',
@@ -41,7 +41,7 @@ class DogSeeder extends Seeder
         );
 
         Dog::updateOrCreate(
-            ['slug' => 'biscuit'],
+            ['name' => 'Biscuit'],
             [
                 'name'                  => 'Biscuit',
                 'breed'                 => 'French Bulldog',

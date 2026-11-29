@@ -10,15 +10,15 @@ export interface HealthNotePayload {
   body: string
 }
 
-export async function fetchHealthNotes(dogSlug: string): Promise<HealthNote[]> {
-  return unwrap(await api.get<{ data: HealthNote[] }>(`/api/dogs/${dogSlug}/health-notes`))
+export async function fetchHealthNotes(dogId: number): Promise<HealthNote[]> {
+  return unwrap(await api.get<{ data: HealthNote[] }>(`/api/dogs/${dogId}/health-notes`))
 }
 
 export async function createHealthNote(
-  dogSlug: string,
+  dogId: number,
   payload: HealthNotePayload
 ): Promise<HealthNote> {
-  return unwrap(await api.post<{ data: HealthNote }>(`/api/dogs/${dogSlug}/health-notes`, payload))
+  return unwrap(await api.post<{ data: HealthNote }>(`/api/dogs/${dogId}/health-notes`, payload))
 }
 
 export async function updateHealthNote(

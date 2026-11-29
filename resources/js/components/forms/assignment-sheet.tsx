@@ -48,7 +48,7 @@ const FREQUENCY_OPTIONS: { value: SupplementFrequency; label: string }[] = [
 
 const schema = z
   .object({
-    dogSlug: z.string().min(1, 'Pick a dog.'),
+    dogId: z.coerce.number<number>().min(1, 'Pick a dog.'),
     supplement_id: z.coerce.number<number>().min(1, 'Pick a supplement.'),
     dose: z.coerce.number<number>().min(0, 'Dose must be 0 or more.'),
     unit: z.string().min(1, 'Unit is required.'),
@@ -96,12 +96,12 @@ export function AssignmentSheet({
 
   const createAssignment = useCreateDogSupplement()
   const updateAssignment = useUpdateDogSupplement(assignment?.id ?? 0)
-  const deleteAssignment = useDeleteDogSupplement(dog?.slug ?? '')
+  const deleteAssignment = useDeleteDogSupplement(dog?.id ?? 0)
 
   const form = useForm<z.input<typeof schema>, unknown, AssignmentFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      dogSlug: dog?.slug ?? '',
+      dogId: dog?.id ?? 0,
       supplement_id: 0,
       dose: 0,
       unit: '',
@@ -118,7 +118,7 @@ export function AssignmentSheet({
 
     const firstSupplement = supplements?.[0]
     form.reset({
-      dogSlug: dog?.slug ?? '',
+      dogId: dog?.id ?? 0,
       supplement_id: assignment?.supplement_id ?? supplement?.id ?? firstSupplement?.id ?? 0,
       dose: assignment ? Number(assignment.dose) : 1,
       unit: assignment?.unit ?? supplement?.default_unit ?? firstSupplement?.default_unit ?? '',
@@ -128,12 +128,12 @@ export function AssignmentSheet({
       times: assignment?.times ?? [],
       notes: assignment?.notes ?? '',
     })
-  }, [open, assignment, supplement, dog?.slug, supplements, form])
+  }, [open, assignment, supplement, dog?.id, supplements, form])
 
-  const watchedDogSlug = useWatch({ control: form.control, name: 'dogSlug' })
+  const watchedDogId = useWatch({ control: form.control, name: 'dogId' })
   const watchedFrequency = useWatch({ control: form.control, name: 'frequency' })
-  const selectedDog = dog ?? allDogs?.find(d => d.slug === watchedDogSlug)
-  const noDogSelected = !dog && !watchedDogSlug
+  const selectedDog = dog ?? allDogs?.find(d => d.id === watchedDogId)
+  const noDogSelected = !dog && !watchedDogId
   const showTimes = watchedFrequency === 'daily' || watchedFrequency === 'interval'
   const showInterval = watchedFrequency === 'interval'
 
@@ -142,7 +142,7 @@ export function AssignmentSheet({
     // before switching to "As needed" are still in the form state.
     const usesTimes = values.frequency === 'daily' || values.frequency === 'interval'
     const payload = {
-      dogSlug: values.dogSlug,
+      dogId: values.dogId,
       supplement_id: values.supplement_id,
       dose: values.dose,
       unit: values.unit,
@@ -194,11 +194,14 @@ export function AssignmentSheet({
             {!dog && (
               <FormField
                 control={form.control}
-                name="dogSlug"
+                name="dogId"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Dog</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select
+                      value={field.value ? String(field.value) : ''}
+                      onValueChange={v => field.onChange(Number(v))}
+                    >
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Pick a dog" />
@@ -206,7 +209,7 @@ export function AssignmentSheet({
                       </FormControl>
                       <SelectContent>
                         {(allDogs ?? []).map(d => (
-                          <SelectItem key={d.slug} value={d.slug}>
+                          <SelectItem key={d.id} value={String(d.id)}>
                             {d.name}
                           </SelectItem>
                         ))}

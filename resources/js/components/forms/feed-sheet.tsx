@@ -37,7 +37,7 @@ const UNITS = ['cup', 'g', 'oz', 'scoop'] as const
 interface FeedSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  dogSlug: string
+  dogId: number
   dogToday?: DogToday
   plans?: FeedingPlan[]
   entry?: FeedingScheduleEntry
@@ -46,7 +46,7 @@ interface FeedSheetProps {
 
 interface FeedSheetBodyProps {
   onOpenChange: (open: boolean) => void
-  dogSlug: string
+  dogId: number
   dogToday?: DogToday
   plans?: FeedingPlan[]
   entry?: FeedingScheduleEntry
@@ -71,7 +71,7 @@ function initialMealTime(
 
 function FeedSheetBody({
   onOpenChange,
-  dogSlug,
+  dogId,
   dogToday,
   plans,
   entry,
@@ -96,7 +96,7 @@ function FeedSheetBody({
   const [fedAt, setFedAt] = useState(initialFedAt(entry, logEntry))
   const [skipped, setSkipped] = useState(logEntry?.was_skipped ?? false)
   const [reason, setReason] = useState(logEntry?.skip_reason ?? '')
-  const [notes, setNotes] = useState('')
+  const [notes, setNotes] = useState(logEntry?.notes ?? '')
   const [error, setError] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -120,13 +120,13 @@ function FeedSheetBody({
         was_skipped: skipped,
         skip_reason: skipped ? reason.trim() : null,
         feed_time: mealSlotPayload(mealTime),
+        notes: trimmedNotes || null,
       }
 
       if (foodId) patch.food_id = Number(foodId)
-      if (trimmedNotes) patch.notes = trimmedNotes
 
       updateLog.mutate(
-        { id: logId, payload: patch, dogSlug },
+        { id: logId, payload: patch, dogId },
         {
           onSuccess: () => onOpenChange(false),
           onError: () => notify('Failed to update feeding log.'),
@@ -138,7 +138,7 @@ function FeedSheetBody({
 
     createLog.mutate(
       {
-        dogSlug,
+        dogId,
         payload: {
           food_id: foodId ? Number(foodId) : null,
           amount: skipped ? 0 : Number(amount),
@@ -166,7 +166,7 @@ function FeedSheetBody({
     }
 
     deleteLog.mutate(
-      { id: logId, dogSlug },
+      { id: logId, dogId },
       {
         onSuccess: () => onOpenChange(false),
         onError: () => notify('Failed to delete feeding log.'),
@@ -322,7 +322,7 @@ function FeedSheetBody({
 export function FeedSheet({
   open,
   onOpenChange,
-  dogSlug,
+  dogId,
   dogToday,
   plans,
   entry,
@@ -342,7 +342,7 @@ export function FeedSheet({
           <FeedSheetBody
             key={revision}
             onOpenChange={onOpenChange}
-            dogSlug={dogSlug}
+            dogId={dogId}
             dogToday={dogToday}
             plans={plans}
             entry={entry}

@@ -26,7 +26,7 @@ interface LogEditSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   entry: HistoryEntry | null
-  dogSlug?: string
+  dogId?: number
   feedTimes?: string[]
 }
 
@@ -34,7 +34,7 @@ export function LogEditSheet({
   open,
   onOpenChange,
   entry,
-  dogSlug,
+  dogId,
   feedTimes = [],
 }: LogEditSheetProps) {
   if (!entry) return null
@@ -44,7 +44,7 @@ export function LogEditSheet({
       <SheetContent side="bottom" className="grid gap-4">
         <LogEditBody
           entry={entry}
-          dogSlug={dogSlug}
+          dogId={dogId}
           feedTimes={feedTimes}
           onClose={() => onOpenChange(false)}
         />
@@ -55,12 +55,12 @@ export function LogEditSheet({
 
 function LogEditBody({
   entry,
-  dogSlug,
+  dogId,
   feedTimes,
   onClose,
 }: {
   entry: HistoryEntry
-  dogSlug?: string
+  dogId?: number
   feedTimes: string[]
   onClose: () => void
 }) {
@@ -104,7 +104,7 @@ function LogEditBody({
             skip_reason: skipped ? reason.trim() : null,
             notes: notes.trim() || null,
           },
-          dogSlug,
+          dogId,
         },
         {
           onSuccess: onClose,
@@ -123,7 +123,7 @@ function LogEditBody({
             skip_reason: skipped ? reason.trim() : null,
             notes: notes.trim() || null,
           },
-          dogSlug,
+          dogId,
         },
         {
           onSuccess: onClose,
@@ -141,7 +141,7 @@ function LogEditBody({
 
     if (entry.type === 'feeding') {
       deleteFeeding.mutate(
-        { id: entry.id, dogSlug },
+        { id: entry.id, dogId },
         {
           onSuccess: onClose,
           onError: () => notify('Failed to delete log.'),
@@ -149,7 +149,7 @@ function LogEditBody({
       )
     } else {
       deleteSupplement.mutate(
-        { id: entry.id, dogSlug },
+        { id: entry.id, dogId },
         {
           onSuccess: onClose,
           onError: () => notify('Failed to delete log.'),

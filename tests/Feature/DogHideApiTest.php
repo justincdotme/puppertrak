@@ -77,8 +77,8 @@ class DogHideApiTest extends TestCase
     {
         $dog = Dog::factory()->create();
 
-        $this->postJson("/api/dogs/{$dog->slug}/hide")->assertOk();
-        $this->getJson('/api/dogs')->assertJsonMissing(['slug' => $dog->slug]);
+        $this->postJson("/api/dogs/{$dog->id}/hide")->assertOk();
+        $this->getJson('/api/dogs')->assertJsonMissing(['id' => $dog->id]);
     }
 
     /**
@@ -92,8 +92,8 @@ class DogHideApiTest extends TestCase
         $response = $this->getJson('/api/dogs?include_hidden=1');
 
         $response->assertOk()
-            ->assertJsonFragment(['slug' => $visible->slug])
-            ->assertJsonFragment(['slug' => $hidden->slug]);
+            ->assertJsonFragment(['id' => $visible->id])
+            ->assertJsonFragment(['id' => $hidden->id]);
     }
 
     /**
@@ -119,11 +119,11 @@ class DogHideApiTest extends TestCase
     {
         $dog = Dog::factory()->hidden()->create();
 
-        $this->postJson("/api/dogs/{$dog->slug}/unhide")
+        $this->postJson("/api/dogs/{$dog->id}/unhide")
             ->assertOk()
             ->assertJsonPath('data.hidden_at', null);
 
-        $this->getJson('/api/dogs')->assertJsonFragment(['slug' => $dog->slug]);
+        $this->getJson('/api/dogs')->assertJsonFragment(['id' => $dog->id]);
     }
 
     /**
@@ -147,7 +147,7 @@ class DogHideApiTest extends TestCase
         Carbon::setTestNow(Carbon::parse('today 08:00'));
         $dog->update(['hidden_at' => null, 'tracking_resumed_at' => now()]);
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}/history?days=7");
+        $response = $this->getJson("/api/dogs/{$dog->id}/history?days=7");
 
         $response->assertOk()->assertJsonCount(1, 'data');
     }
@@ -169,9 +169,9 @@ class DogHideApiTest extends TestCase
         $dog->update(['hidden_at' => Carbon::parse('today 06:30')]);
 
         Carbon::setTestNow(Carbon::parse('today 14:00'));
-        $this->postJson("/api/dogs/{$dog->slug}/unhide")->assertOk();
+        $this->postJson("/api/dogs/{$dog->id}/unhide")->assertOk();
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}/today");
+        $response = $this->getJson("/api/dogs/{$dog->id}/today");
 
         $response->assertOk()
             ->assertJsonPath('data.feedings.schedule.0.status', 'untracked')
@@ -197,9 +197,9 @@ class DogHideApiTest extends TestCase
         $dog->update(['hidden_at' => Carbon::parse('today 06:30')]);
 
         Carbon::setTestNow(Carbon::parse('today 14:00'));
-        $this->postJson("/api/dogs/{$dog->slug}/unhide")->assertOk();
+        $this->postJson("/api/dogs/{$dog->id}/unhide")->assertOk();
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}/today");
+        $response = $this->getJson("/api/dogs/{$dog->id}/today");
 
         $response->assertOk()
             ->assertJsonPath('data.alerts.supplements_overdue', false)
@@ -235,13 +235,13 @@ class DogHideApiTest extends TestCase
         DogSupplement::factory()->for($dog)->create(['times' => $times]);
 
         Carbon::setTestNow($hiddenAt);
-        $this->postJson("/api/dogs/{$dog->slug}/hide")->assertOk();
+        $this->postJson("/api/dogs/{$dog->id}/hide")->assertOk();
 
         Carbon::setTestNow($unhiddenAt);
-        $this->postJson("/api/dogs/{$dog->slug}/unhide")->assertOk();
+        $this->postJson("/api/dogs/{$dog->id}/unhide")->assertOk();
 
         Carbon::setTestNow($requestAt);
-        $response = $this->getJson("/api/dogs/{$dog->slug}/today")->assertOk();
+        $response = $this->getJson("/api/dogs/{$dog->id}/today")->assertOk();
 
         $this->assertSame($statuses, array_column($response->json('data.feedings.schedule'), 'status'));
         $this->assertSame($statuses, array_column($response->json('data.supplements.schedule'), 'status'));
@@ -259,10 +259,10 @@ class DogHideApiTest extends TestCase
     {
         Carbon::setTestNow(Carbon::parse('today 06:00'));
         $dog = Dog::factory()->create();
-        $this->postJson("/api/dogs/{$dog->slug}/hide")->assertOk();
+        $this->postJson("/api/dogs/{$dog->id}/hide")->assertOk();
 
         Carbon::setTestNow(Carbon::parse('today 09:00'));
-        $this->postJson("/api/dogs/{$dog->slug}/hide")->assertOk();
+        $this->postJson("/api/dogs/{$dog->id}/hide")->assertOk();
 
         $this->assertTrue($dog->fresh()?->hidden_at?->equalTo(Carbon::parse('today 06:00')));
     }
@@ -277,7 +277,7 @@ class DogHideApiTest extends TestCase
         DogSupplement::factory()->for($dog)->create(['times' => ['07:00']]);
 
         Carbon::setTestNow(Carbon::parse('2026-11-20 09:40'));
-        $this->postJson("/api/dogs/{$dog->slug}/unhide")
+        $this->postJson("/api/dogs/{$dog->id}/unhide")
             ->assertOk()
             ->assertJsonPath('data.hidden_at', null);
 
@@ -285,7 +285,7 @@ class DogHideApiTest extends TestCase
         $this->assertNull($dog->tracking_paused_at);
         $this->assertNull($dog->tracking_resumed_at);
 
-        $this->getJson("/api/dogs/{$dog->slug}/today")
+        $this->getJson("/api/dogs/{$dog->id}/today")
             ->assertOk()
             ->assertJsonPath('data.feedings.schedule.0.status', 'overdue')
             ->assertJsonPath('data.supplements.schedule.0.status', 'overdue');
@@ -298,15 +298,15 @@ class DogHideApiTest extends TestCase
     {
         $dog = Dog::factory()->create();
 
-        $this->postJson("/api/dogs/{$dog->slug}/archive")->assertOk();
-        $this->getJson('/api/dogs')->assertJsonMissing(['slug' => $dog->slug]);
-        $this->getJson('/api/dogs?archived=1')->assertJsonFragment(['slug' => $dog->slug]);
+        $this->postJson("/api/dogs/{$dog->id}/archive")->assertOk();
+        $this->getJson('/api/dogs')->assertJsonMissing(['id' => $dog->id]);
+        $this->getJson('/api/dogs?archived=1')->assertJsonFragment(['id' => $dog->id]);
 
-        $this->postJson("/api/dogs/{$dog->slug}/unarchive")
+        $this->postJson("/api/dogs/{$dog->id}/unarchive")
             ->assertOk()
             ->assertJsonPath('data.archived_at', null);
 
-        $this->getJson('/api/dogs')->assertJsonFragment(['slug' => $dog->slug]);
+        $this->getJson('/api/dogs')->assertJsonFragment(['id' => $dog->id]);
     }
 
     /**
@@ -317,7 +317,7 @@ class DogHideApiTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-11-25 10:00:00'));
         $dog = Dog::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/hide");
+        $response = $this->postJson("/api/dogs/{$dog->id}/hide");
 
         $response->assertOk();
         $this->assertNotNull($response->json('data.hidden_at'));
@@ -333,6 +333,6 @@ class DogHideApiTest extends TestCase
 
         $response = $this->getJson('/api/dogs?include_hidden=1');
 
-        $response->assertOk()->assertJsonMissing(['slug' => $dog->slug]);
+        $response->assertOk()->assertJsonMissing(['id' => $dog->id]);
     }
 }

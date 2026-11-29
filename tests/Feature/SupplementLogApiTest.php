@@ -36,7 +36,7 @@ class SupplementLogApiTest extends TestCase
         SupplementLog::factory()->for($dog)->create(['given_at' => Carbon::parse('2026-09-05 08:00')]);
         SupplementLog::factory()->for($other)->create(['given_at' => Carbon::parse('2026-09-05 08:00')]);
 
-        $response = $this->getJson("/api/supplement-logs?dog={$dog->slug}&from=2026-09-03&to=2026-09-06");
+        $response = $this->getJson("/api/supplement-logs?dog={$dog->id}&from=2026-09-03&to=2026-09-06");
 
         $response->assertOk()->assertJsonCount(1, 'data');
     }
@@ -56,7 +56,7 @@ class SupplementLogApiTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.dog_id', $visible->id);
 
-        $this->getJson("/api/supplement-logs?dog={$hidden->slug}")
+        $this->getJson("/api/supplement-logs?dog={$hidden->id}")
             ->assertOk()
             ->assertJsonCount(0, 'data');
     }
@@ -68,7 +68,7 @@ class SupplementLogApiTest extends TestCase
     {
         $dog = Dog::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/supplement-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/supplement-logs", [
             'amount_given' => 0,
             'unit'         => 'pump',
         ]);
@@ -84,7 +84,7 @@ class SupplementLogApiTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-09-07 09:00:00'));
         $dog = Dog::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/supplement-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/supplement-logs", [
             'amount_given' => 1,
             'unit'         => 'pump',
         ]);
@@ -101,7 +101,7 @@ class SupplementLogApiTest extends TestCase
         $dog             = Dog::factory()->create();
         $otherAssignment = DogSupplement::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/supplement-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/supplement-logs", [
             'dog_supplement_id' => $otherAssignment->id,
             'amount_given'      => 1,
             'unit'              => 'pump',

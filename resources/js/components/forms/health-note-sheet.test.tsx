@@ -30,7 +30,7 @@ function renderSheet(note?: HealthNote) {
           React.createElement(HealthNoteSheet, {
             open: true,
             onOpenChange: vi.fn(),
-            dogSlug: 'maple',
+            dogId: 1,
             note,
           })
         )

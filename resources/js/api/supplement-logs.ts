@@ -5,7 +5,7 @@ import type { SupplementLog } from './types'
 const unwrap = <T>(res: AxiosResponse<{ data: T }>): T => res.data.data
 
 export interface SupplementLogFilters {
-  dog?: string
+  dog?: number
   from?: string
   to?: string
 }
@@ -29,11 +29,11 @@ export async function fetchSupplementLogs(
 }
 
 export async function createSupplementLog(
-  dogSlug: string,
+  dogId: number,
   payload: SupplementLogPayload
 ): Promise<SupplementLog> {
   return unwrap(
-    await api.post<{ data: SupplementLog }>(`/api/dogs/${dogSlug}/supplement-logs`, payload)
+    await api.post<{ data: SupplementLog }>(`/api/dogs/${dogId}/supplement-logs`, payload)
   )
 }
 

@@ -29,8 +29,8 @@ class LogSeeder extends Seeder
             return;
         }
 
-        $maple   = Dog::where('slug', 'maple')->firstOrFail();
-        $biscuit = Dog::where('slug', 'biscuit')->firstOrFail();
+        $maple   = Dog::where('name', 'Maple')->firstOrFail();
+        $biscuit = Dog::where('name', 'Biscuit')->firstOrFail();
 
         $proPlan = Food::where('name', 'Purina Pro Plan Sensitive Skin')->firstOrFail();
         $core    = Food::where('name', 'Wellness CORE Small Breed')->firstOrFail();

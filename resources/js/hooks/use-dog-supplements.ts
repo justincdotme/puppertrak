@@ -7,21 +7,21 @@ import {
 } from '@/api/dog-supplements'
 import type { DogSupplementPayload } from '@/api/dog-supplements'
 
-export function useDogSupplements(dogSlug: string) {
+export function useDogSupplements(dogId: number) {
   return useQuery({
-    queryKey: ['dogs', dogSlug, 'supplements'],
-    queryFn: () => fetchDogSupplements(dogSlug),
-    enabled: Boolean(dogSlug),
+    queryKey: ['dogs', dogId, 'supplements'],
+    queryFn: () => fetchDogSupplements(dogId),
+    enabled: dogId > 0,
   })
 }
 
 export function useCreateDogSupplement() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ dogSlug, ...payload }: DogSupplementPayload & { dogSlug: string }) =>
-      createDogSupplement(dogSlug, payload),
-    onSuccess: (_data, { dogSlug }) => {
-      queryClient.invalidateQueries({ queryKey: ['dogs', dogSlug] })
+    mutationFn: ({ dogId, ...payload }: DogSupplementPayload & { dogId: number }) =>
+      createDogSupplement(dogId, payload),
+    onSuccess: (_data, { dogId }) => {
+      queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
@@ -30,23 +30,21 @@ export function useCreateDogSupplement() {
 export function useUpdateDogSupplement(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({
-      dogSlug: _slug,
-      ...payload
-    }: Partial<DogSupplementPayload> & { dogSlug: string }) => updateDogSupplement(id, payload),
-    onSuccess: (_data, { dogSlug }) => {
-      queryClient.invalidateQueries({ queryKey: ['dogs', dogSlug] })
+    mutationFn: ({ dogId: _id, ...payload }: Partial<DogSupplementPayload> & { dogId: number }) =>
+      updateDogSupplement(id, payload),
+    onSuccess: (_data, { dogId }) => {
+      queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }
 
-export function useDeleteDogSupplement(dogSlug: string) {
+export function useDeleteDogSupplement(dogId: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => deleteDogSupplement(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dogs', dogSlug] })
+      queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })

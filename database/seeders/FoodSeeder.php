@@ -31,8 +31,8 @@ class FoodSeeder extends Seeder
             ['bag_description' => 'Lamb topper, 2.2 lb bag'],
         );
 
-        $maple   = Dog::where('slug', 'maple')->firstOrFail();
-        $biscuit = Dog::where('slug', 'biscuit')->firstOrFail();
+        $maple   = Dog::where('name', 'Maple')->firstOrFail();
+        $biscuit = Dog::where('name', 'Biscuit')->firstOrFail();
 
         FeedingPlan::updateOrCreate(
             ['dog_id' => $maple->id, 'food_id' => $proPlan->id],

@@ -2,7 +2,6 @@
   "data": [
     {
       "id": 1,
-      "slug": "maple",
       "name": "Maple",
       "breed": "Golden Retriever",
       "date_of_birth": "2020-04-12",
@@ -29,7 +28,10 @@
       "owner_name": "Justin Christenson",
       "owner_phone": "555-0110",
       "notes": null,
-      "feed_times": ["07:00", "18:00"],
+      "feed_times": [
+        "07:00",
+        "18:00"
+      ],
       "feeding_instructions": "Grind up the kibble and mix in warm water.",
       "archived_at": null,
       "hidden_at": null,
@@ -65,7 +67,9 @@
           "frequency": "daily",
           "interval_days": null,
           "start_date": null,
-          "times": ["07:00"],
+          "times": [
+            "07:00"
+          ],
           "notes": null
         },
         {
@@ -79,7 +83,9 @@
           "frequency": "daily",
           "interval_days": null,
           "start_date": null,
-          "times": ["18:00"],
+          "times": [
+            "18:00"
+          ],
           "notes": null
         },
         {
@@ -93,7 +99,9 @@
           "frequency": "daily",
           "interval_days": null,
           "start_date": null,
-          "times": ["07:30"],
+          "times": [
+            "07:30"
+          ],
           "notes": null
         },
         {
@@ -114,7 +122,6 @@
     },
     {
       "id": 2,
-      "slug": "biscuit",
       "name": "Biscuit",
       "breed": "French Bulldog",
       "date_of_birth": "2021-09-03",
@@ -141,7 +148,10 @@
       "owner_name": "Justin's parents",
       "owner_phone": "555-0120",
       "notes": null,
-      "feed_times": ["07:30", "18:30"],
+      "feed_times": [
+        "07:30",
+        "18:30"
+      ],
       "feeding_instructions": null,
       "archived_at": null,
       "hidden_at": null,

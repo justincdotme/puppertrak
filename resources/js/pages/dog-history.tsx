@@ -8,14 +8,15 @@ import { useDog } from '@/hooks/use-dogs'
 import type { HistoryEntry } from '@/api/types'
 
 export function DogHistoryPage() {
-  const { slug } = useParams<{ slug: string }>()
-  const { data: dog, isLoading: dogLoading } = useDog(slug ?? '')
-  const { data: days, isLoading: historyLoading } = useDogHistory(slug ?? '', 7)
+  const { id: rawId } = useParams<{ id: string }>()
+  const dogId = Number(rawId) || 0
+  const { data: dog, isLoading: dogLoading } = useDog(dogId)
+  const { data: days, isLoading: historyLoading } = useDogHistory(dogId, 7)
 
   const [editEntry, setEditEntry] = useState<HistoryEntry | null>(null)
   const [editOpen, setEditOpen] = useState(false)
 
-  if (!slug) return <Navigate to="/" replace />
+  if (!dogId) return <Navigate to="/" replace />
   if (dogLoading || historyLoading) return null
 
   function handleEdit(entry: HistoryEntry) {
@@ -28,7 +29,7 @@ export function DogHistoryPage() {
       <AppHeader
         title="Feeding history"
         subtitle={`Last 7 days${dog ? ` · ${dog.name}` : ''}`}
-        backTo={`/dogs/${slug}`}
+        backTo={`/dogs/${dogId}`}
         backLabel={dog?.name ?? 'Back'}
       />
 
@@ -45,7 +46,7 @@ export function DogHistoryPage() {
         open={editOpen}
         onOpenChange={setEditOpen}
         entry={editEntry}
-        dogSlug={slug}
+        dogId={dogId}
         feedTimes={dog?.feed_times ?? []}
       />
     </div>

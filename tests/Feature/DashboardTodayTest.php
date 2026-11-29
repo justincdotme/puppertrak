@@ -373,10 +373,10 @@ class DashboardTodayTest extends TestCase
             'created_at' => now()->subDay(),
         ]);
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}/today");
+        $response = $this->getJson("/api/dogs/{$dog->id}/today");
 
         $response->assertOk()
-            ->assertJsonPath('data.dog.slug', $dog->slug)
+            ->assertJsonPath('data.dog.id', $dog->id)
             ->assertJsonStructure([
                 'data' => ['dog', 'feedings', 'supplements', 'alerts', 'health_notes_last_24h'],
             ]);
@@ -399,7 +399,7 @@ class DashboardTodayTest extends TestCase
             'created_at' => now()->subDay(),
         ]);
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}/today");
+        $response = $this->getJson("/api/dogs/{$dog->id}/today");
 
         $response->assertOk();
 
@@ -426,9 +426,10 @@ class DashboardTodayTest extends TestCase
             'amount'    => 1,
             'fed_at'    => Carbon::parse('today 07:30'),
             'feed_time' => '07:00',
+            'notes'     => 'Ate slowly',
         ]);
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}/today");
+        $response = $this->getJson("/api/dogs/{$dog->id}/today");
 
         $response->assertOk();
 
@@ -438,9 +439,10 @@ class DashboardTodayTest extends TestCase
 
         $logKeys = array_keys($entry['logs'][0]);
         $this->assertEqualsCanonicalizing(
-            ['log_id', 'logged_at', 'amount', 'unit', 'food_name', 'skip_reason', 'was_skipped'],
+            ['log_id', 'logged_at', 'amount', 'unit', 'food_name', 'skip_reason', 'was_skipped', 'notes'],
             $logKeys,
         );
+        $this->assertSame('Ate slowly', $entry['logs'][0]['notes']);
     }
 
     /**
@@ -451,10 +453,10 @@ class DashboardTodayTest extends TestCase
         Carbon::setTestNow(Carbon::parse('today 12:00'));
         $dog = Dog::factory()->archived()->create(['feed_times' => null]);
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}/today");
+        $response = $this->getJson("/api/dogs/{$dog->id}/today");
 
         $response->assertOk()
-            ->assertJsonPath('data.dog.slug', $dog->slug);
+            ->assertJsonPath('data.dog.id', $dog->id);
     }
 
     /**

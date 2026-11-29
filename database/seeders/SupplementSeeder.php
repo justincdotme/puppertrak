@@ -36,7 +36,7 @@ class SupplementSeeder extends Seeder
             ['default_unit' => 'tablet'],
         );
 
-        $maple = Dog::where('slug', 'maple')->firstOrFail();
+        $maple = Dog::where('name', 'Maple')->firstOrFail();
 
         DogSupplement::updateOrCreate(
             ['dog_id' => $maple->id, 'supplement_id' => $fishOil->id],

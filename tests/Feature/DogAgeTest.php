@@ -46,11 +46,11 @@ class DogAgeTest extends TestCase
     public function test_an_age_entered_without_a_birth_date_grows_with_time(string $today, int $expectedAge): void
     {
         Carbon::setTestNow('2026-06-28 09:00');
-        $slug = $this->postJson('/api/dogs', $this->payload(['age_years' => 7]))->json('data.slug');
+        $dogId = $this->postJson('/api/dogs', $this->payload(['age_years' => 7]))->json('data.id');
 
         Carbon::setTestNow($today . ' 09:00');
 
-        $this->getJson("/api/dogs/{$slug}")->assertOk()->assertJsonPath('data.age', $expectedAge);
+        $this->getJson("/api/dogs/{$dogId}")->assertOk()->assertJsonPath('data.age', $expectedAge);
     }
 
     /**
@@ -59,12 +59,12 @@ class DogAgeTest extends TestCase
     public function test_a_birth_date_overrides_the_recorded_age(): void
     {
         Carbon::setTestNow('2026-06-28 09:00');
-        $slug = $this->postJson('/api/dogs', $this->payload([
+        $dogId = $this->postJson('/api/dogs', $this->payload([
             'age_years'     => 2,
             'date_of_birth' => '2019-06-30',
-        ]))->json('data.slug');
+        ]))->json('data.id');
 
-        $this->getJson("/api/dogs/{$slug}")->assertJsonPath('data.age', 6);
+        $this->getJson("/api/dogs/{$dogId}")->assertJsonPath('data.age', 6);
     }
 
     /**
@@ -76,15 +76,15 @@ class DogAgeTest extends TestCase
     public function test_resaving_the_current_age_keeps_the_original_anchor(): void
     {
         Carbon::setTestNow('2026-06-28 09:00');
-        $slug = $this->postJson('/api/dogs', $this->payload(['age_years' => 7]))->json('data.slug');
+        $dogId = $this->postJson('/api/dogs', $this->payload(['age_years' => 7]))->json('data.id');
 
         Carbon::setTestNow('2027-07-01 09:00');
-        $this->putJson("/api/dogs/{$slug}", ['age_years' => 8, 'notes' => 'Annual checkup'])
+        $this->putJson("/api/dogs/{$dogId}", ['age_years' => 8, 'notes' => 'Annual checkup'])
             ->assertOk()
             ->assertJsonPath('data.age', 8);
 
         Carbon::setTestNow('2028-06-29 09:00');
-        $this->getJson("/api/dogs/{$slug}")->assertJsonPath('data.age', 9);
+        $this->getJson("/api/dogs/{$dogId}")->assertJsonPath('data.age', 9);
     }
 
     /**
@@ -93,16 +93,16 @@ class DogAgeTest extends TestCase
     public function test_changing_the_age_restarts_the_count_from_today(): void
     {
         Carbon::setTestNow('2026-06-28 09:00');
-        $slug = $this->postJson('/api/dogs', $this->payload(['age_years' => 7]))->json('data.slug');
+        $dogId = $this->postJson('/api/dogs', $this->payload(['age_years' => 7]))->json('data.id');
 
         Carbon::setTestNow('2027-07-01 09:00');
-        $this->putJson("/api/dogs/{$slug}", ['age_years' => 10])->assertJsonPath('data.age', 10);
+        $this->putJson("/api/dogs/{$dogId}", ['age_years' => 10])->assertJsonPath('data.age', 10);
 
         Carbon::setTestNow('2028-06-30 09:00');
-        $this->getJson("/api/dogs/{$slug}")->assertJsonPath('data.age', 10);
+        $this->getJson("/api/dogs/{$dogId}")->assertJsonPath('data.age', 10);
 
         Carbon::setTestNow('2028-07-01 09:00');
-        $this->getJson("/api/dogs/{$slug}")->assertJsonPath('data.age', 11);
+        $this->getJson("/api/dogs/{$dogId}")->assertJsonPath('data.age', 11);
     }
 
     /**
@@ -111,13 +111,13 @@ class DogAgeTest extends TestCase
     public function test_clearing_the_age_clears_the_recorded_date(): void
     {
         Carbon::setTestNow('2026-06-28 09:00');
-        $slug = $this->postJson('/api/dogs', $this->payload(['age_years' => 7]))->json('data.slug');
+        $dogId = $this->postJson('/api/dogs', $this->payload(['age_years' => 7]))->json('data.id');
 
-        $this->putJson("/api/dogs/{$slug}", ['age_years' => null])
+        $this->putJson("/api/dogs/{$dogId}", ['age_years' => null])
             ->assertOk()
             ->assertJsonPath('data.age', null);
 
-        $this->assertNull(Dog::where('slug', $slug)->value('age_years_recorded_on'));
+        $this->assertNull(Dog::find($dogId)->age_years_recorded_on);
     }
 
     /**

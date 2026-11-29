@@ -23,7 +23,7 @@ class FeedingLogApiTest extends TestCase
         $dog  = Dog::factory()->create();
         $food = Food::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/feeding-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/feeding-logs", [
             'food_id' => $food->id,
             'amount'  => '1.00',
             'unit'    => 'cup',
@@ -44,7 +44,7 @@ class FeedingLogApiTest extends TestCase
     {
         $dog = Dog::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/feeding-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/feeding-logs", [
             'amount' => 0,
             'unit'   => 'cup',
         ]);
@@ -59,7 +59,7 @@ class FeedingLogApiTest extends TestCase
     {
         $dog = Dog::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/feeding-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/feeding-logs", [
             'amount'      => 0,
             'unit'        => 'cup',
             'was_skipped' => true,
@@ -119,7 +119,7 @@ class FeedingLogApiTest extends TestCase
     /**
      * @return void
      */
-    public function test_index_filters_by_dog_slug_and_date_range(): void
+    public function test_index_filters_by_dog_id_and_date_range(): void
     {
         $maple   = Dog::factory()->create(['name' => 'Maple']);
         $biscuit = Dog::factory()->create(['name' => 'Biscuit']);
@@ -128,7 +128,7 @@ class FeedingLogApiTest extends TestCase
         FeedingLog::factory()->for($maple)->create(['fed_at' => Carbon::parse('2026-01-10 07:00')]);
         FeedingLog::factory()->for($biscuit)->create(['fed_at' => Carbon::parse('2026-01-05 07:00')]);
 
-        $response = $this->getJson("/api/feeding-logs?dog={$maple->slug}&from=2026-01-01&to=2026-01-06");
+        $response = $this->getJson("/api/feeding-logs?dog={$maple->id}&from=2026-01-01&to=2026-01-06");
 
         $response->assertOk()
             ->assertJsonCount(1, 'data')
@@ -150,7 +150,7 @@ class FeedingLogApiTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.dog_id', $visible->id);
 
-        $this->getJson("/api/feeding-logs?dog={$hidden->slug}")
+        $this->getJson("/api/feeding-logs?dog={$hidden->id}")
             ->assertOk()
             ->assertJsonCount(0, 'data');
     }
@@ -162,7 +162,7 @@ class FeedingLogApiTest extends TestCase
     {
         $dog = Dog::factory()->create(['feed_times' => ['07:00', '18:00']]);
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/feeding-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/feeding-logs", [
             'amount'    => '1.00',
             'unit'      => 'cup',
             'feed_time' => '07:00',
@@ -179,7 +179,7 @@ class FeedingLogApiTest extends TestCase
     {
         $dog = Dog::factory()->create(['feed_times' => ['07:00']]);
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/feeding-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/feeding-logs", [
             'amount'    => '1.00',
             'unit'      => 'cup',
             'feed_time' => null,
@@ -196,7 +196,7 @@ class FeedingLogApiTest extends TestCase
     {
         $dog = Dog::factory()->create(['feed_times' => ['07:00', '18:00']]);
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/feeding-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/feeding-logs", [
             'amount'    => '1.00',
             'unit'      => 'cup',
             'feed_time' => '12:00',

@@ -46,30 +46,30 @@ export async function fetchDogsIncludingHidden(): Promise<Dog[]> {
   return unwrap(await api.get<{ data: Dog[] }>('/api/dogs', { params: { include_hidden: 1 } }))
 }
 
-export async function fetchDog(slug: string): Promise<Dog> {
-  return unwrap(await api.get<{ data: Dog }>(`/api/dogs/${slug}`))
+export async function fetchDog(id: number): Promise<Dog> {
+  return unwrap(await api.get<{ data: Dog }>(`/api/dogs/${id}`))
 }
 
 export async function createDog(payload: DogPayload): Promise<Dog> {
   return unwrap(await api.post<{ data: Dog }>('/api/dogs', payload))
 }
 
-export async function updateDog(slug: string, payload: Partial<DogPayload>): Promise<Dog> {
-  return unwrap(await api.put<{ data: Dog }>(`/api/dogs/${slug}`, payload))
+export async function updateDog(id: number, payload: Partial<DogPayload>): Promise<Dog> {
+  return unwrap(await api.put<{ data: Dog }>(`/api/dogs/${id}`, payload))
 }
 
-export async function archiveDog(slug: string): Promise<Dog> {
-  return unwrap(await api.post<{ data: Dog }>(`/api/dogs/${slug}/archive`))
+export async function archiveDog(id: number): Promise<Dog> {
+  return unwrap(await api.post<{ data: Dog }>(`/api/dogs/${id}/archive`))
 }
 
-export async function unarchiveDog(slug: string): Promise<Dog> {
-  return unwrap(await api.post<{ data: Dog }>(`/api/dogs/${slug}/unarchive`))
+export async function unarchiveDog(id: number): Promise<Dog> {
+  return unwrap(await api.post<{ data: Dog }>(`/api/dogs/${id}/unarchive`))
 }
 
-export async function hideDog(slug: string): Promise<Dog> {
-  return unwrap(await api.post<{ data: Dog }>(`/api/dogs/${slug}/hide`))
+export async function hideDog(id: number): Promise<Dog> {
+  return unwrap(await api.post<{ data: Dog }>(`/api/dogs/${id}/hide`))
 }
 
-export async function unhideDog(slug: string): Promise<Dog> {
-  return unwrap(await api.post<{ data: Dog }>(`/api/dogs/${slug}/unhide`))
+export async function unhideDog(id: number): Promise<Dog> {
+  return unwrap(await api.post<{ data: Dog }>(`/api/dogs/${id}/unhide`))
 }
