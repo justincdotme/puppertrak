@@ -6,7 +6,7 @@
     "keywords": ["laravel", "framework"],
     "license": "AGPL-3.0-only",
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "http-interop/http-factory-guzzle": "^1.2",
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0",
@@ -20,9 +20,9 @@
         "laravel/pint": "^1.27",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
-        "pestphp/pest": "^4.0",
-        "pestphp/pest-plugin-laravel": "^4.1",
-        "phpunit/phpunit": "^12.5.12",
+        "pestphp/pest": "^5.3.7",
+        "pestphp/pest-plugin-laravel": "^5.0.1",
+        "phpunit/phpunit": "^13.4.7",
         "slevomat/coding-standard": "^8.31",
         "squizlabs/php_codesniffer": "^4.0"
     },
@@ -44,7 +44,7 @@
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
             "@php artisan migrate --force",
-            "npm install --ignore-scripts",
+            "npm install",
             "npm run build"
         ],
         "dev": [
@@ -98,9 +98,14 @@
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true,
             "pestphp/pest-plugin": true,
-            "php-http/discovery": true,
-            "dealerdirect/phpcodesniffer-composer-installer": true
+            "php-http/discovery": false
+        },
+        "policy": {
+            "cooldown": {
+                "period": "72 hours"
+            }
         }
     },
     "minimum-stability": "stable",

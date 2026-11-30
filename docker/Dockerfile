@@ -1,6 +1,6 @@
-FROM composer:2 AS composer
+FROM composer:2.11 AS composer
 
-FROM node:22-alpine AS node
+FROM node:24-alpine AS node
 
 FROM php:8.4-fpm-alpine
 
