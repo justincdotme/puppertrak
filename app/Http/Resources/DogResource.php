@@ -20,7 +20,6 @@ class DogResource extends JsonResource
         return [
             'id'                    => $this->id,
             'name'                  => $this->name,
-            'slug'                  => $this->slug,
             'breed'                 => $this->breed,
             'date_of_birth'         => $this->date_of_birth?->format('Y-m-d'),
             'age_years'             => $this->age_years,

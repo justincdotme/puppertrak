@@ -15,9 +15,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-/**
- * Manages feeding logs.
- */
 final class FeedingLogController extends Controller
 {
     /**
@@ -33,8 +30,7 @@ final class FeedingLogController extends Controller
             ->orderByDesc('fed_at');
 
         if ($request->filled('dog')) {
-            $slug = $request->string('dog')->toString();
-            $query->whereHas('dog', fn (Builder $dogs) => $dogs->where('slug', $slug));
+            $query->where('dog_id', $request->integer('dog'));
         }
 
         if ($request->filled('from')) {

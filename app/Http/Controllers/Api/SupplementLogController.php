@@ -15,9 +15,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-/**
- * Manages supplement logs.
- */
 final class SupplementLogController extends Controller
 {
     /**
@@ -29,10 +26,7 @@ final class SupplementLogController extends Controller
     {
         $logs = SupplementLog::query()
             ->whereHas('dog', fn (Builder $dogQuery) => $dogQuery->visible())
-            ->when($request->filled('dog'), fn (Builder $query) => $query->whereHas(
-                'dog',
-                fn (Builder $dogQuery) => $dogQuery->where('slug', $request->query('dog')),
-            ))
+            ->when($request->filled('dog'), fn (Builder $query) => $query->where('dog_id', $request->integer('dog')))
             ->when($request->filled('from'), fn (Builder $query) => $query->where('given_at', '>=', $request->date('from')))
             ->when($request->filled('to'), fn (Builder $query) => $query->where('given_at', '<=', $request->date('to')?->endOfDay()))
             ->with('dogSupplement.supplement')

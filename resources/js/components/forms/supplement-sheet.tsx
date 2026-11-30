@@ -13,19 +13,19 @@ import type { DogSupplement, SupplementLog } from '@/api/types'
 interface SupplementSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  dogSlug: string
+  dogId: number
   assignment?: DogSupplement
   log?: SupplementLog
 }
 
 interface SupplementSheetBodyProps {
   onOpenChange: (open: boolean) => void
-  dogSlug: string
+  dogId: number
   assignment?: DogSupplement
   log?: SupplementLog
 }
 
-function SupplementSheetBody({ onOpenChange, dogSlug, assignment, log }: SupplementSheetBodyProps) {
+function SupplementSheetBody({ onOpenChange, dogId, assignment, log }: SupplementSheetBodyProps) {
   const createLog = useCreateSupplementLog()
   const updateLog = useUpdateSupplementLog()
   const { notify } = useNotification()
@@ -58,7 +58,7 @@ function SupplementSheetBody({ onOpenChange, dogSlug, assignment, log }: Supplem
 
     if (isEdit) {
       updateLog.mutate(
-        { id: log.id, payload, dogSlug },
+        { id: log.id, payload, dogId },
         {
           onSuccess: () => onOpenChange(false),
           onError: () => notify('Failed to update supplement log.'),
@@ -66,7 +66,7 @@ function SupplementSheetBody({ onOpenChange, dogSlug, assignment, log }: Supplem
       )
     } else {
       createLog.mutate(
-        { dogSlug, payload },
+        { dogId, payload },
         {
           onSuccess: () => onOpenChange(false),
           onError: () => notify('Failed to log supplement.'),
@@ -182,7 +182,7 @@ function SupplementSheetBody({ onOpenChange, dogSlug, assignment, log }: Supplem
 export function SupplementSheet({
   open,
   onOpenChange,
-  dogSlug,
+  dogId,
   assignment,
   log,
 }: SupplementSheetProps) {
@@ -200,7 +200,7 @@ export function SupplementSheet({
           <SupplementSheetBody
             key={revision}
             onOpenChange={onOpenChange}
-            dogSlug={dogSlug}
+            dogId={dogId}
             assignment={assignment}
             log={log}
           />

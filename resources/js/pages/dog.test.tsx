@@ -65,6 +65,7 @@ function skippedEntry(time: string, reason: string | null): FeedingScheduleEntry
         food_name: 'Purina Pro Plan Sensitive Skin',
         skip_reason: reason,
         was_skipped: true,
+        notes: null,
       },
     ],
   }
@@ -72,7 +73,7 @@ function skippedEntry(time: string, reason: string | null): FeedingScheduleEntry
 
 function serveMapleSchedule(schedule: FeedingScheduleEntry[]) {
   server.use(
-    http.get('/api/dogs/maple/today', () =>
+    http.get('/api/dogs/1/today', () =>
       HttpResponse.json({
         data: { ...mapleToday, feedings: { ...mapleToday.feedings, schedule } },
       })
@@ -82,7 +83,7 @@ function serveMapleSchedule(schedule: FeedingScheduleEntry[]) {
 
 function serveMapleSupplementSchedule(schedule: SupplementScheduleEntry[]) {
   server.use(
-    http.get('/api/dogs/maple/today', () =>
+    http.get('/api/dogs/1/today', () =>
       HttpResponse.json({
         data: {
           ...mapleToday,
@@ -100,7 +101,7 @@ function serveMapleSupplementSchedule(schedule: SupplementScheduleEntry[]) {
   )
 }
 
-function renderPage(slug = 'maple') {
+function renderPage(id = '1') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     React.createElement(
@@ -114,12 +115,12 @@ function renderPage(slug = 'maple') {
           null,
           React.createElement(
             MemoryRouter,
-            { initialEntries: [`/dogs/${slug}`] },
+            { initialEntries: [`/dogs/${id}`] },
             React.createElement(
               Routes,
               null,
               React.createElement(Route, {
-                path: '/dogs/:slug',
+                path: '/dogs/:id',
                 element: React.createElement(DogPage),
               })
             )
@@ -132,7 +133,7 @@ function renderPage(slug = 'maple') {
 
 function serveMapleDetailWithAssignments(dogSupplements: unknown[]) {
   server.use(
-    http.get('/api/dogs/maple', () =>
+    http.get('/api/dogs/1', () =>
       HttpResponse.json({
         data: {
           ...dashboardFixture.data[0]?.dog,
@@ -253,7 +254,7 @@ describe('DogPage', () => {
     })
   })
 
-  it('omits the food and notes the sheet never showed when saving an edited feeding', async () => {
+  it('omits the food the sheet never showed and keeps the saved note when editing a feeding', async () => {
     const user = userEvent.setup()
     const patches = capturePatches()
     renderPage()
@@ -278,7 +279,7 @@ describe('DogPage', () => {
 
     expect(patches[0]?.id).toBe('5')
     expect(patches[0]?.body).not.toHaveProperty('food_id')
-    expect(patches[0]?.body).not.toHaveProperty('notes')
+    expect(patches[0]?.body.notes).toBe('Ate slowly')
     expect(patches[0]?.body.amount).toBe(2)
   })
 
@@ -370,6 +371,7 @@ describe('DogPage', () => {
             food_name: 'Rice',
             skip_reason: null,
             was_skipped: false,
+            notes: null,
           },
           {
             log_id: 11,
@@ -379,6 +381,7 @@ describe('DogPage', () => {
             food_name: 'Rice',
             skip_reason: null,
             was_skipped: false,
+            notes: null,
           },
           {
             log_id: 12,
@@ -388,6 +391,7 @@ describe('DogPage', () => {
             food_name: 'Chicken broth',
             skip_reason: null,
             was_skipped: false,
+            notes: null,
           },
         ],
       },
@@ -406,7 +410,7 @@ describe('DogPage', () => {
 
   it('renders an untimed due supplement dose without a time slot', async () => {
     server.use(
-      http.get('/api/dogs/maple', () =>
+      http.get('/api/dogs/1', () =>
         HttpResponse.json({
           data: {
             ...dashboardFixture.data[0]?.dog,

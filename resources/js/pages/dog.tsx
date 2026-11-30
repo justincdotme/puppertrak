@@ -66,12 +66,13 @@ function EditAssignmentButton({
 }
 
 export function DogPage() {
-  const { slug } = useParams<{ slug: string }>()
+  const { id: rawId } = useParams<{ id: string }>()
+  const dogId = Number(rawId) || 0
   const navigate = useNavigate()
-  const { data: dog, isLoading: dogLoading } = useDog(slug ?? '')
-  const { data: today } = useDogToday(slug ?? '')
-  const { data: healthNotes } = useHealthNotes(slug ?? '')
-  const deleteNote = useDeleteHealthNote(slug ?? '')
+  const { data: dog, isLoading: dogLoading } = useDog(dogId)
+  const { data: today } = useDogToday(dogId)
+  const { data: healthNotes } = useHealthNotes(dogId)
+  const deleteNote = useDeleteHealthNote(dogId)
   const { notify } = useNotification()
 
   const [feedOpen, setFeedOpen] = useState(false)
@@ -132,7 +133,7 @@ export function DogPage() {
         backLabel="Dogs"
         action={
           <Button variant="outline" size="lg" className="flex-none whitespace-nowrap" asChild>
-            <Link to={'/dogs/' + dog.slug + '/edit'} className="no-underline">
+            <Link to={'/dogs/' + dog.id + '/edit'} className="no-underline">
               Edit dog
             </Link>
           </Button>
@@ -444,7 +445,7 @@ export function DogPage() {
               variant="outline"
               size="lg"
               className="min-h-12 flex-none whitespace-nowrap"
-              onClick={() => navigate('/dogs/' + dog.slug + '/history')}
+              onClick={() => navigate('/dogs/' + dog.id + '/history')}
             >
               <History />
               History
@@ -456,7 +457,7 @@ export function DogPage() {
       <FeedSheet
         open={feedOpen}
         onOpenChange={setFeedOpen}
-        dogSlug={dog.slug}
+        dogId={dog.id}
         dogToday={today ?? undefined}
         plans={dog.feeding_plans}
         entry={feedEntry}
@@ -465,7 +466,7 @@ export function DogPage() {
       <SupplementSheet
         open={suppOpen}
         onOpenChange={setSuppOpen}
-        dogSlug={dog.slug}
+        dogId={dog.id}
         assignment={suppAssignment}
       />
       <AssignmentSheet
@@ -477,7 +478,7 @@ export function DogPage() {
       <HealthNoteSheet
         open={noteOpen}
         onOpenChange={setNoteOpen}
-        dogSlug={dog.slug}
+        dogId={dog.id}
         note={editingNote}
       />
     </div>

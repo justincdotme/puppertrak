@@ -37,7 +37,7 @@ class HistoryApiTest extends TestCase
         SupplementLog::factory()->for($dog)->create(['given_at' => Carbon::parse('2026-09-07 08:00:00')]);
         FeedingLog::factory()->for($dog)->create(['fed_at' => Carbon::parse('2026-09-06 07:00:00')]);
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}/history");
+        $response = $this->getJson("/api/dogs/{$dog->id}/history");
 
         $response->assertOk()
             ->assertJsonCount(2, 'data')
@@ -58,7 +58,7 @@ class HistoryApiTest extends TestCase
         FeedingLog::factory()->for($dog)->create(['fed_at' => Carbon::parse('2026-09-01 07:00:00')]);
         FeedingLog::factory()->for($dog)->create(['fed_at' => Carbon::parse('2026-09-06 07:00:00')]);
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}/history?days=2");
+        $response = $this->getJson("/api/dogs/{$dog->id}/history?days=2");
 
         $response->assertOk()->assertJsonCount(1, 'data');
     }
@@ -72,7 +72,7 @@ class HistoryApiTest extends TestCase
         $food = Food::factory()->create(['name' => 'Pro Plan']);
         FeedingLog::factory()->for($dog)->create(['food_id' => $food->id]);
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}/history");
+        $response = $this->getJson("/api/dogs/{$dog->id}/history");
 
         $response->assertOk()->assertJsonPath('data.0.entries.0.food_name', 'Pro Plan');
     }

@@ -3,7 +3,7 @@ services:
     # The dev server is intentionally avoided: behind Caddy its hot file points
     # the browser at 0.0.0.0:5173, which is unreachable and mixed content on HTTPS.
     vite:
-        image: node:22-alpine
+        image: node:24-alpine
         restart: unless-stopped
         working_dir: /var/www/html
         user: "${PUPPERTRAK_UID:-1000}:${PUPPERTRAK_GID:-1000}"

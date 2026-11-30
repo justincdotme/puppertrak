@@ -3,7 +3,6 @@ export type Sex = 'male' | 'female'
 
 export interface Dog {
   id: number
-  slug: string
   name: string
   breed: string | null
   date_of_birth: string | null
@@ -126,7 +125,6 @@ export interface HistoryDay {
 
 export interface DogTodaySummary {
   id: number
-  slug: string
   name: string
   breed: string | null
   weight: string | null
@@ -146,6 +144,7 @@ export interface FeedingLogEntry {
   food_name: string | null
   skip_reason: string | null
   was_skipped: boolean
+  notes: string | null
 }
 
 export interface FeedingScheduleEntry {

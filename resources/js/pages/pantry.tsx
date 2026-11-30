@@ -30,8 +30,8 @@ export function PantryPage() {
 
   const dogDetailQueries = useQueries({
     queries: (dogs ?? []).map(dog => ({
-      queryKey: ['dogs', dog.slug],
-      queryFn: () => fetchDog(dog.slug),
+      queryKey: ['dogs', dog.id],
+      queryFn: () => fetchDog(dog.id),
     })),
   })
 

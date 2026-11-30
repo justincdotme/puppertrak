@@ -15,17 +15,17 @@ export function useFeedingLogs(filters: FeedingLogFilters = {}) {
 }
 
 export interface CreateFeedingLogInput {
-  dogSlug: string
+  dogId: number
   payload: FeedingLogPayload
 }
 
 export function useCreateFeedingLog() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ dogSlug, payload }: CreateFeedingLogInput) => createFeedingLog(dogSlug, payload),
-    onSuccess: (_log, { dogSlug }) => {
+    mutationFn: ({ dogId, payload }: CreateFeedingLogInput) => createFeedingLog(dogId, payload),
+    onSuccess: (_log, { dogId }) => {
       queryClient.invalidateQueries({ queryKey: ['feeding-logs'] })
-      queryClient.invalidateQueries({ queryKey: ['dogs', dogSlug] })
+      queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
@@ -34,18 +34,18 @@ export function useCreateFeedingLog() {
 export interface UpdateFeedingLogInput {
   id: number
   payload: Partial<FeedingLogPayload>
-  // The caller always knows which dog it is viewing; passing the slug keeps
+  // The caller always knows which dog it is viewing; passing the id keeps
   // invalidation scoped instead of dropping every dog's cached schedule.
-  dogSlug?: string
+  dogId?: number
 }
 
 export function useUpdateFeedingLog() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, payload }: UpdateFeedingLogInput) => updateFeedingLog(id, payload),
-    onSuccess: (_log, { dogSlug }) => {
+    onSuccess: (_log, { dogId }) => {
       queryClient.invalidateQueries({ queryKey: ['feeding-logs'] })
-      queryClient.invalidateQueries({ queryKey: dogSlug ? ['dogs', dogSlug] : ['dogs'] })
+      queryClient.invalidateQueries({ queryKey: dogId ? ['dogs', dogId] : ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
@@ -53,16 +53,16 @@ export function useUpdateFeedingLog() {
 
 export interface DeleteFeedingLogInput {
   id: number
-  dogSlug?: string
+  dogId?: number
 }
 
 export function useDeleteFeedingLog() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id }: DeleteFeedingLogInput) => deleteFeedingLog(id),
-    onSuccess: (_result, { dogSlug }) => {
+    onSuccess: (_result, { dogId }) => {
       queryClient.invalidateQueries({ queryKey: ['feeding-logs'] })
-      queryClient.invalidateQueries({ queryKey: dogSlug ? ['dogs', dogSlug] : ['dogs'] })
+      queryClient.invalidateQueries({ queryKey: dogId ? ['dogs', dogId] : ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })

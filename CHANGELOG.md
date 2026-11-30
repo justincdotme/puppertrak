@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.0.1] - 2026-11-30
+
+### Fixed
+- Feeding notes show when a feeding is reopened from the dog page, and a saved note can be cleared
+- Opening a dog's edit page with a non-numeric ID redirects home instead of saving a duplicate dog
+
+### Changed
+- Dogs are addressed by ID in URLs (`/dogs/7` instead of `/dogs/ollie`), so old name-based links no longer resolve
+- Dependencies updated, including Laravel 13.44, Pest 5 with PHPUnit 13, TypeScript 6 and ESLint 10
+- PHP 8.4, Node 24 and Composer 2.11 are now required
+
+### Security
+- Symfony HTTP kernel, mailer and routing patched for five advisories covering forwarded-header URL spoofing, cross-host URL generation and a mailer TLS bypass
+- New npm and Composer releases can't be installed until they've been public for 72 hours
+- Dependency install scripts run only when allowlisted
+
 ## [1.0.0] - 2026-11-27
 
 ### Added

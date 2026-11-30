@@ -15,17 +15,15 @@ export interface DogSupplementPayload {
   notes?: string | null
 }
 
-export async function fetchDogSupplements(dogSlug: string): Promise<DogSupplement[]> {
-  return unwrap(await api.get<{ data: DogSupplement[] }>(`/api/dogs/${dogSlug}/supplements`))
+export async function fetchDogSupplements(dogId: number): Promise<DogSupplement[]> {
+  return unwrap(await api.get<{ data: DogSupplement[] }>(`/api/dogs/${dogId}/supplements`))
 }
 
 export async function createDogSupplement(
-  dogSlug: string,
+  dogId: number,
   payload: DogSupplementPayload
 ): Promise<DogSupplement> {
-  return unwrap(
-    await api.post<{ data: DogSupplement }>(`/api/dogs/${dogSlug}/supplements`, payload)
-  )
+  return unwrap(await api.post<{ data: DogSupplement }>(`/api/dogs/${dogId}/supplements`, payload))
 }
 
 export async function updateDogSupplement(

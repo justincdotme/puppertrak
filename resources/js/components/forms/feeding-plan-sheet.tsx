@@ -47,15 +47,15 @@ function FeedingPlanBody({ food, onClose }: { food: Food; onClose: () => void })
   const { data: dogs } = useDogs()
   const { notify } = useNotification()
 
-  const [dogSlug, setDogSlug] = useState(dogs?.[0]?.slug ?? '')
+  const [dogId, setDogId] = useState(dogs?.[0]?.id ? String(dogs[0].id) : '')
   const [amount, setAmount] = useState('')
   const [unit, setUnit] = useState('')
   const [notes, setNotes] = useState('')
 
-  const createPlan = useCreateFeedingPlan(dogSlug)
+  const createPlan = useCreateFeedingPlan(Number(dogId) || 0)
 
   function submit() {
-    if (!dogSlug || !amount || !unit) return
+    if (!dogId || !amount || !unit) return
 
     createPlan.mutate(
       {
@@ -82,13 +82,13 @@ function FeedingPlanBody({ food, onClose }: { food: Food; onClose: () => void })
 
       <div className="grid gap-2">
         <Label>Dog</Label>
-        <Select value={dogSlug} onValueChange={setDogSlug}>
+        <Select value={dogId} onValueChange={setDogId}>
           <SelectTrigger>
             <SelectValue placeholder="Pick a dog" />
           </SelectTrigger>
           <SelectContent>
             {(dogs ?? []).map(d => (
-              <SelectItem key={d.slug} value={d.slug}>
+              <SelectItem key={d.id} value={String(d.id)}>
                 {d.name}
               </SelectItem>
             ))}
@@ -145,7 +145,7 @@ function FeedingPlanBody({ food, onClose }: { food: Food; onClose: () => void })
           size="xl"
           className="flex-1"
           onClick={submit}
-          disabled={createPlan.isPending || !dogSlug || !amount || !unit}
+          disabled={createPlan.isPending || !dogId || !amount || !unit}
         >
           Assign
         </Button>

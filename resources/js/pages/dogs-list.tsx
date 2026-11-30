@@ -55,7 +55,7 @@ export function DogsListPage() {
           <div className="grid gap-2">
             {suppWarnings.map(d => (
               <AlertBanner
-                key={d.dog.slug}
+                key={d.dog.id}
                 message={`${d.dog.name} has overdue supplements`}
                 variant="secondary"
               />
@@ -65,8 +65,8 @@ export function DogsListPage() {
 
         <ul className="grid gap-3 sm:grid-cols-2">
           {(dashboard ?? []).map(d => (
-            <li key={d.dog.slug}>
-              <Link to={'/dogs/' + d.dog.slug} className="block no-underline">
+            <li key={d.dog.id}>
+              <Link to={'/dogs/' + d.dog.id} className="block no-underline">
                 <Card className="flex h-full min-h-23 items-center gap-4 p-4 transition-colors hover:border-primary">
                   <DogAvatar name={d.dog.name} />
                   <span className="min-w-0 flex-1">
@@ -136,7 +136,7 @@ export function DogsListPage() {
             {archivedExpanded && (
               <ul className="mt-2 grid gap-2">
                 {archivedDogs.map(d => (
-                  <li key={d.slug}>
+                  <li key={d.id}>
                     <Card className="flex items-center gap-4 p-4 opacity-60">
                       <DogAvatar name={d.name} />
                       <span className="min-w-0 flex-1">
@@ -147,7 +147,7 @@ export function DogsListPage() {
                         variant="outline"
                         size="sm"
                         onClick={() =>
-                          unarchive.mutate(d.slug, {
+                          unarchive.mutate(d.id, {
                             onError: () => notify('Failed to unarchive.'),
                           })
                         }
@@ -168,16 +168,16 @@ export function DogsListPage() {
         onOpenChange={open => {
           if (!open) setFeedDog(null)
         }}
-        dogSlug={feedDog?.dog.slug ?? ''}
+        dogId={feedDog?.dog.id ?? 0}
         dogToday={feedDog ?? undefined}
-        plans={dogs?.find(d => d.slug === feedDog?.dog.slug)?.feeding_plans}
+        plans={dogs?.find(d => d.id === feedDog?.dog.id)?.feeding_plans}
       />
       <SupplementSheet
         open={!!suppDog}
         onOpenChange={open => {
           if (!open) setSuppDog(null)
         }}
-        dogSlug={suppDog?.dog.slug ?? ''}
+        dogId={suppDog?.dog.id ?? 0}
       />
     </div>
   )

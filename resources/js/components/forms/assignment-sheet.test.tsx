@@ -13,7 +13,6 @@ import type { Dog, DogSupplement } from '@/api/types'
 
 const MAPLE: Dog = {
   id: 1,
-  slug: 'maple',
   name: 'Maple',
   breed: 'Golden Retriever',
   date_of_birth: null,
@@ -90,13 +89,13 @@ function renderSheet(props: {
   )
 }
 
-function capturePosts(): { slug: string; body: Record<string, unknown> }[] {
-  const posts: { slug: string; body: Record<string, unknown> }[] = []
+function capturePosts(): { id: string; body: Record<string, unknown> }[] {
+  const posts: { id: string; body: Record<string, unknown> }[] = []
 
   server.use(
-    http.post('/api/dogs/:slug/supplements', async ({ params, request }) => {
+    http.post('/api/dogs/:id/supplements', async ({ params, request }) => {
       posts.push({
-        slug: String(params.slug),
+        id: String(params.id),
         body: (await request.json()) as Record<string, unknown>,
       })
 
@@ -184,14 +183,14 @@ describe('AssignmentSheet', () => {
       expect(posts).toHaveLength(1)
     })
 
-    expect(posts[0]?.slug).toBe('maple')
+    expect(posts[0]?.id).toBe('1')
   })
 
   it('shows a notification when the create request fails', async () => {
     const user = userEvent.setup()
 
     server.use(
-      http.post('/api/dogs/:slug/supplements', () =>
+      http.post('/api/dogs/:id/supplements', () =>
         HttpResponse.json({ message: 'Server error' }, { status: 500 })
       )
     )

@@ -9,6 +9,6 @@ export async function fetchDashboard(): Promise<DogToday[]> {
 }
 
 /** Archived dogs still resolve here even though the dashboard hides them. */
-export async function fetchDogToday(slug: string): Promise<DogToday> {
-  return unwrap(await api.get<{ data: DogToday }>(`/api/dogs/${slug}/today`))
+export async function fetchDogToday(id: number): Promise<DogToday> {
+  return unwrap(await api.get<{ data: DogToday }>(`/api/dogs/${id}/today`))
 }

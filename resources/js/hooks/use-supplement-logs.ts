@@ -15,18 +15,18 @@ export function useSupplementLogs(filters: SupplementLogFilters = {}) {
 }
 
 export interface CreateSupplementLogInput {
-  dogSlug: string
+  dogId: number
   payload: SupplementLogPayload
 }
 
 export function useCreateSupplementLog() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ dogSlug, payload }: CreateSupplementLogInput) =>
-      createSupplementLog(dogSlug, payload),
-    onSuccess: (_log, { dogSlug }) => {
+    mutationFn: ({ dogId, payload }: CreateSupplementLogInput) =>
+      createSupplementLog(dogId, payload),
+    onSuccess: (_log, { dogId }) => {
       queryClient.invalidateQueries({ queryKey: ['supplement-logs'] })
-      queryClient.invalidateQueries({ queryKey: ['dogs', dogSlug] })
+      queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
@@ -35,16 +35,16 @@ export function useCreateSupplementLog() {
 export interface UpdateSupplementLogInput {
   id: number
   payload: Partial<SupplementLogPayload>
-  dogSlug?: string
+  dogId?: number
 }
 
 export function useUpdateSupplementLog() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, payload }: UpdateSupplementLogInput) => updateSupplementLog(id, payload),
-    onSuccess: (_log, { dogSlug }) => {
+    onSuccess: (_log, { dogId }) => {
       queryClient.invalidateQueries({ queryKey: ['supplement-logs'] })
-      queryClient.invalidateQueries({ queryKey: dogSlug ? ['dogs', dogSlug] : ['dogs'] })
+      queryClient.invalidateQueries({ queryKey: dogId ? ['dogs', dogId] : ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
@@ -52,16 +52,16 @@ export function useUpdateSupplementLog() {
 
 export interface DeleteSupplementLogInput {
   id: number
-  dogSlug?: string
+  dogId?: number
 }
 
 export function useDeleteSupplementLog() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id }: DeleteSupplementLogInput) => deleteSupplementLog(id),
-    onSuccess: (_result, { dogSlug }) => {
+    onSuccess: (_result, { dogId }) => {
       queryClient.invalidateQueries({ queryKey: ['supplement-logs'] })
-      queryClient.invalidateQueries({ queryKey: dogSlug ? ['dogs', dogSlug] : ['dogs'] })
+      queryClient.invalidateQueries({ queryKey: dogId ? ['dogs', dogId] : ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })

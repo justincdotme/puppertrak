@@ -12,9 +12,9 @@ export function SettingsPage() {
 
   const activeDogs = (dogs ?? []).filter(d => !d.archived_at)
 
-  const handleToggle = (slug: string, isCurrentlyVisible: boolean) => {
+  const handleToggle = (id: number, isCurrentlyVisible: boolean) => {
     const mutation = isCurrentlyVisible ? hideDog : unhideDog
-    mutation.mutate(slug, {
+    mutation.mutate(id, {
       onError: () => notify('Failed to update dog visibility.'),
     })
   }
@@ -28,7 +28,7 @@ export function SettingsPage() {
           <h2 className="mb-3 text-lg font-semibold">Dogs</h2>
           <Card className="divide-y">
             {activeDogs.map(dog => (
-              <div key={dog.slug} className="flex items-center justify-between p-4">
+              <div key={dog.id} className="flex items-center justify-between p-4">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{dog.name}</p>
                   <p className="text-sm text-muted-foreground">{dog.breed}</p>
@@ -39,7 +39,7 @@ export function SettingsPage() {
                   </span>
                   <Switch
                     checked={!dog.hidden_at}
-                    onCheckedChange={() => handleToggle(dog.slug, !dog.hidden_at)}
+                    onCheckedChange={() => handleToggle(dog.id, !dog.hidden_at)}
                     aria-label={`Toggle visibility for ${dog.name}`}
                   />
                 </div>

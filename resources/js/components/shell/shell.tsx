@@ -21,9 +21,9 @@ export function Shell() {
         <Routes>
           <Route path="/" element={<DogsListPage />} />
           <Route path="/dogs/new" element={<DogFormPage />} />
-          <Route path="/dogs/:slug" element={<DogPage />} />
-          <Route path="/dogs/:slug/edit" element={<DogFormPage />} />
-          <Route path="/dogs/:slug/history" element={<DogHistoryPage />} />
+          <Route path="/dogs/:id" element={<DogPage />} />
+          <Route path="/dogs/:id/edit" element={<DogFormPage />} />
+          <Route path="/dogs/:id/history" element={<DogHistoryPage />} />
           <Route path="/pantry" element={<PantryPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />

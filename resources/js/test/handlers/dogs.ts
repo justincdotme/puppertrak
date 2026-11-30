@@ -10,9 +10,9 @@ import archiveResponse from '../fixtures/dogs/archive-response.json'
 import unarchiveResponse from '../fixtures/dogs/unarchive-response.json'
 import hideResponse from '../fixtures/dogs/hide-response.json'
 
-const detailBySlug: Record<string, object> = {
-  maple: detailMaple,
-  odie: detailOdie,
+const detailById: Record<string, object> = {
+  '1': detailMaple,
+  '5': detailOdie,
 }
 
 export const dogHandlers = [
@@ -29,16 +29,16 @@ export const dogHandlers = [
     }
     return HttpResponse.json(list)
   }),
-  http.get('/api/dogs/:slug', ({ params }) => {
-    const detail = detailBySlug[String(params.slug)]
+  http.get('/api/dogs/:id', ({ params }) => {
+    const detail = detailById[String(params.id)]
     return detail ? HttpResponse.json(detail) : new HttpResponse(null, { status: 404 })
   }),
   http.post('/api/dogs', () => HttpResponse.json(created, { status: 201 })),
-  http.put('/api/dogs/:slug', () => HttpResponse.json(updated)),
-  http.post('/api/dogs/:slug/archive', () => HttpResponse.json(archiveResponse)),
-  http.post('/api/dogs/:slug/unarchive', () => HttpResponse.json(unarchiveResponse)),
-  http.post('/api/dogs/:slug/hide', () => HttpResponse.json(hideResponse)),
-  http.post('/api/dogs/:slug/unhide', () => {
+  http.put('/api/dogs/:id', () => HttpResponse.json(updated)),
+  http.post('/api/dogs/:id/archive', () => HttpResponse.json(archiveResponse)),
+  http.post('/api/dogs/:id/unarchive', () => HttpResponse.json(unarchiveResponse)),
+  http.post('/api/dogs/:id/hide', () => HttpResponse.json(hideResponse)),
+  http.post('/api/dogs/:id/unhide', () => {
     return HttpResponse.json({ data: { ...hideResponse.data, hidden_at: null } })
   }),
 ]

@@ -14,7 +14,7 @@ describe('useCreateFeedingLog', () => {
   it('posts the log and invalidates the dashboard and the fed dog', async () => {
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
     queryClient.setQueryData(['dashboard'], [])
-    queryClient.setQueryData(['dogs', 'maple', 'today'], null)
+    queryClient.setQueryData(['dogs', 1, 'today'], null)
 
     const { result } = renderHook(() => useCreateFeedingLog(), {
       wrapper: makeWrapper(queryClient),
@@ -22,13 +22,13 @@ describe('useCreateFeedingLog', () => {
 
     await act(async () => {
       await result.current.mutateAsync({
-        dogSlug: 'maple',
+        dogId: 1,
         payload: { amount: 1, unit: 'cup' },
       })
     })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(queryClient.getQueryState(['dashboard'])?.isInvalidated).toBe(true)
-    expect(queryClient.getQueryState(['dogs', 'maple', 'today'])?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(['dogs', 1, 'today'])?.isInvalidated).toBe(true)
   })
 })

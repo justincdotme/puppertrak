@@ -52,7 +52,6 @@ class DogApiTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('data.name', 'Maple Bear')
-            ->assertJsonPath('data.slug', 'maple-bear')
             ->assertJsonPath('data.weight', '62.50')
             ->assertJsonPath('data.primary_vet_name', 'Dr. Ana Reyes')
             ->assertJsonPath('data.emergency_vet_phone', '555-0199')
@@ -62,21 +61,21 @@ class DogApiTest extends TestCase
     /**
      * @return void
      */
-    public function test_a_dog_can_be_shown_by_slug(): void
+    public function test_a_dog_can_be_shown_by_id(): void
     {
         $dog = Dog::factory()->create(['name' => 'Biscuit']);
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}");
+        $response = $this->getJson("/api/dogs/{$dog->id}");
 
-        $response->assertOk()->assertJsonPath('data.slug', 'biscuit');
+        $response->assertOk()->assertJsonPath('data.name', 'Biscuit');
     }
 
     /**
      * @return void
      */
-    public function test_show_returns_a_404_for_an_unknown_slug(): void
+    public function test_show_returns_a_404_for_an_unknown_id(): void
     {
-        $response = $this->getJson('/api/dogs/does-not-exist');
+        $response = $this->getJson('/api/dogs/99999');
 
         $response->assertNotFound();
     }
@@ -88,7 +87,7 @@ class DogApiTest extends TestCase
     {
         $dog = Dog::factory()->create(['feed_times' => ['07:00']]);
 
-        $response = $this->putJson("/api/dogs/{$dog->slug}", [
+        $response = $this->putJson("/api/dogs/{$dog->id}", [
             'primary_vet_name'    => 'Dr. New Vet',
             'emergency_vet_phone' => '555-0155',
             'feed_times'          => ['07:30', '12:00', '18:30'],
@@ -107,9 +106,9 @@ class DogApiTest extends TestCase
     {
         $dog = Dog::factory()->create();
 
-        $this->postJson("/api/dogs/{$dog->slug}/archive")->assertOk();
-        $this->getJson('/api/dogs')->assertJsonMissing(['slug' => $dog->slug]);
-        $this->getJson('/api/dogs?archived=1')->assertJsonFragment(['slug' => $dog->slug]);
+        $this->postJson("/api/dogs/{$dog->id}/archive")->assertOk();
+        $this->getJson('/api/dogs')->assertJsonMissing(['id' => $dog->id]);
+        $this->getJson('/api/dogs?archived=1')->assertJsonFragment(['id' => $dog->id]);
     }
 
     /**
@@ -119,11 +118,11 @@ class DogApiTest extends TestCase
     {
         $dog = Dog::factory()->archived()->create();
 
-        $this->postJson("/api/dogs/{$dog->slug}/unarchive")
+        $this->postJson("/api/dogs/{$dog->id}/unarchive")
             ->assertOk()
             ->assertJsonPath('data.archived_at', null);
 
-        $this->getJson('/api/dogs')->assertJsonFragment(['slug' => $dog->slug]);
+        $this->getJson('/api/dogs')->assertJsonFragment(['id' => $dog->id]);
     }
 
     /**
@@ -133,7 +132,7 @@ class DogApiTest extends TestCase
     {
         $dog = Dog::factory()->create();
 
-        $this->deleteJson("/api/dogs/{$dog->slug}")->assertStatus(405);
+        $this->deleteJson("/api/dogs/{$dog->id}")->assertStatus(405);
     }
 
     /**
@@ -148,12 +147,12 @@ class DogApiTest extends TestCase
             ->assertJsonPath('data.feeding_instructions', 'Grind up the food, add water.')
             ->json('data');
 
-        $this->putJson("/api/dogs/{$created['slug']}", [
+        $this->putJson("/api/dogs/{$created['id']}", [
             'feeding_instructions' => 'Warm the food before serving.',
         ])->assertOk()
             ->assertJsonPath('data.feeding_instructions', 'Warm the food before serving.');
 
-        $this->getJson("/api/dogs/{$created['slug']}")
+        $this->getJson("/api/dogs/{$created['id']}")
             ->assertOk()
             ->assertJsonPath('data.feeding_instructions', 'Warm the food before serving.');
     }
@@ -191,7 +190,7 @@ class DogApiTest extends TestCase
     {
         $dog = Dog::factory()->create(['feed_times' => ['07:00']]);
 
-        $response = $this->putJson("/api/dogs/{$dog->slug}", [
+        $response = $this->putJson("/api/dogs/{$dog->id}", [
             'feed_times' => ['08:00', '08:00'],
         ]);
 
@@ -209,5 +208,28 @@ class DogApiTest extends TestCase
         ]);
 
         $response->assertCreated()->assertJsonPath('data.feed_times', ['07:00', '12:00', '18:00']);
+    }
+
+    /**
+     * @return void
+     */
+    public function test_two_dogs_with_the_same_name_resolve_independently_by_id(): void
+    {
+        $first  = Dog::factory()->create(['name' => 'Luna', 'breed' => 'Poodle']);
+        $second = Dog::factory()->create(['name' => 'Luna', 'breed' => 'Beagle']);
+
+        $this->getJson("/api/dogs/{$first->id}")
+            ->assertOk()
+            ->assertJsonPath('data.breed', 'Poodle');
+
+        $this->getJson("/api/dogs/{$second->id}")
+            ->assertOk()
+            ->assertJsonPath('data.breed', 'Beagle');
+
+        $this->putJson("/api/dogs/{$first->id}", ['notes' => 'Updated first'])
+            ->assertOk();
+
+        $this->assertSame('Updated first', $first->fresh()->notes);
+        $this->assertNull($second->fresh()->notes);
     }
 }

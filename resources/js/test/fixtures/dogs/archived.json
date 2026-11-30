@@ -2,7 +2,6 @@
   "data": [
     {
       "id": 3,
-      "slug": "duke",
       "name": "Duke",
       "breed": "Beagle",
       "date_of_birth": "2016-05-20",
@@ -29,7 +28,10 @@
       "owner_name": "Justin's parents",
       "owner_phone": "555-0120",
       "notes": "Visited for two weeks last spring.",
-      "feed_times": ["07:00", "17:00"],
+      "feed_times": [
+        "07:00",
+        "17:00"
+      ],
       "feeding_instructions": null,
       "archived_at": "2026-06-01T12:00:00-07:00",
       "hidden_at": null

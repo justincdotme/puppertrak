@@ -33,7 +33,7 @@ class HealthNoteApiTest extends TestCase
         HealthNote::factory()->for($dog)->create(['occurred_at' => Carbon::parse('2026-09-01 08:00')]);
         HealthNote::factory()->for($dog)->create(['occurred_at' => Carbon::parse('2026-09-05 08:00')]);
 
-        $response = $this->getJson("/api/dogs/{$dog->slug}/health-notes");
+        $response = $this->getJson("/api/dogs/{$dog->id}/health-notes");
 
         $response->assertOk()
             ->assertJsonCount(2, 'data')
@@ -47,7 +47,7 @@ class HealthNoteApiTest extends TestCase
     {
         $dog = Dog::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/health-notes", []);
+        $response = $this->postJson("/api/dogs/{$dog->id}/health-notes", []);
 
         $response->assertUnprocessable()->assertJsonValidationErrors('body');
     }
@@ -60,7 +60,7 @@ class HealthNoteApiTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-09-07 09:00:00'));
         $dog = Dog::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/health-notes", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/health-notes", [
             'body' => 'Vomited after dinner',
         ]);
 
@@ -76,7 +76,7 @@ class HealthNoteApiTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-09-07 09:00:00'));
         $dog = Dog::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/health-notes", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/health-notes", [
             'body'        => 'Vomited after dinner',
             'occurred_at' => '2026-09-05 19:30:00',
         ]);

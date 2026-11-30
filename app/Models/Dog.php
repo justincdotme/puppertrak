@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 
 #[Fillable([
     'name',
@@ -59,10 +58,6 @@ class Dog extends Model
      */
     protected static function booted(): void
     {
-        static::creating(function (Dog $dog): void {
-            $dog->slug = $dog->slug ?: static::uniqueSlugFor($dog->name);
-        });
-
         static::saving(function (Dog $dog): void {
             if ($dog->isDirty('age_years')) {
                 $dog->stampAgeYears();
@@ -74,25 +69,6 @@ class Dog extends Model
                 $dog->feed_times_set_at = now();
             }
         });
-    }
-
-    /**
-     * Appends -2, -3... until the slug is free.
-     *
-     * @param string $name
-     *
-     * @return string
-     */
-    protected static function uniqueSlugFor(string $name): string
-    {
-        $base = Str::slug($name) ?: 'dog';
-        $slug = $base;
-
-        for ($i = 2; static::where('slug', $slug)->exists(); $i++) {
-            $slug = "{$base}-{$i}";
-        }
-
-        return $slug;
     }
 
     /**
@@ -133,16 +109,6 @@ class Dog extends Model
     public function healthNotes(): HasMany
     {
         return $this->hasMany(HealthNote::class);
-    }
-
-    /**
-     * Route models by slug so URLs read `/dogs/maple` instead of `/dogs/1`.
-     *
-     * @return string
-     */
-    public function getRouteKeyName(): string
-    {
-        return 'slug';
     }
 
     /**

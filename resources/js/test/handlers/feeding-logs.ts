@@ -12,7 +12,7 @@ interface FeedingLogRequestBody {
 
 export const feedingLogHandlers = [
   http.get('/api/feeding-logs', () => HttpResponse.json(list)),
-  http.post('/api/dogs/:slug/feeding-logs', async ({ request }) => {
+  http.post('/api/dogs/:id/feeding-logs', async ({ request }) => {
     const body = (await request.json()) as FeedingLogRequestBody
     if (Number(body.amount) === 0 && !body.skip_reason) {
       return HttpResponse.json(validationError, { status: 422 })

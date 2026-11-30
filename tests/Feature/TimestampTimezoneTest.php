@@ -22,7 +22,7 @@ class TimestampTimezoneTest extends TestCase
         $dog  = Dog::factory()->create();
         $food = Food::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/feeding-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/feeding-logs", [
             'food_id' => $food->id,
             'amount'  => '1.00',
             'unit'    => 'cup',
@@ -48,7 +48,7 @@ class TimestampTimezoneTest extends TestCase
         $dog  = Dog::factory()->create();
         $food = Food::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/feeding-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/feeding-logs", [
             'food_id' => $food->id,
             'amount'  => '1.00',
             'unit'    => 'cup',
@@ -71,7 +71,7 @@ class TimestampTimezoneTest extends TestCase
         $dog        = Dog::factory()->create();
         $assignment = DogSupplement::factory()->for($dog)->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/supplement-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/supplement-logs", [
             'dog_supplement_id' => $assignment->id,
             'amount_given'      => '1.00',
             'unit'              => 'tablet',
@@ -96,7 +96,7 @@ class TimestampTimezoneTest extends TestCase
         $dog        = Dog::factory()->create();
         $assignment = DogSupplement::factory()->for($dog)->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/supplement-logs", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/supplement-logs", [
             'dog_supplement_id' => $assignment->id,
             'amount_given'      => '1.00',
             'unit'              => 'tablet',
@@ -118,7 +118,7 @@ class TimestampTimezoneTest extends TestCase
     {
         $dog = Dog::factory()->create();
 
-        $response = $this->postJson("/api/dogs/{$dog->slug}/health-notes", [
+        $response = $this->postJson("/api/dogs/{$dog->id}/health-notes", [
             'body'        => 'Vomited after dinner',
             'occurred_at' => '2026-09-07T16:40:00Z',
         ]);

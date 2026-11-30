@@ -33,17 +33,18 @@ function makeWrapper(initialPath = '/dogs/new') {
   }
 }
 
-function renderEditForm(slug: string) {
+function renderEditForm(id: number | string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
     <QueryClientProvider client={queryClient}>
       <NotificationProvider>
-        <MemoryRouter initialEntries={[`/dogs/${slug}/edit`]}>
+        <MemoryRouter initialEntries={[`/dogs/${id}/edit`]}>
           <Routes>
-            <Route path="/dogs/:slug/edit" element={<DogFormPage />} />
-            <Route path="/dogs/:slug" element={null} />
+            <Route path="/dogs/:id/edit" element={<DogFormPage />} />
+            <Route path="/dogs/:id" element={null} />
+            <Route path="/" element={<p>Dogs list</p>} />
           </Routes>
         </MemoryRouter>
       </NotificationProvider>
@@ -154,8 +155,8 @@ describe('DogFormPage create mode', () => {
 
     const planCapture = vi.fn()
     server.use(
-      http.post('/api/dogs/:slug/feeding-plans', async ({ request, params }) => {
-        planCapture({ slug: params.slug, body: await request.json() })
+      http.post('/api/dogs/:id/feeding-plans', async ({ request, params }) => {
+        planCapture({ id: String(params.id), body: await request.json() })
         return HttpResponse.json(
           {
             data: {
@@ -173,18 +174,25 @@ describe('DogFormPage create mode', () => {
       })
     )
 
-    await realCreate('rosie', { food_id: 1, amount: 2, unit: 'cup' })
+    await realCreate(4, { food_id: 1, amount: 2, unit: 'cup' })
 
     expect(planCapture).toHaveBeenCalledWith({
-      slug: 'rosie',
+      id: '4',
       body: { food_id: 1, amount: 2, unit: 'cup' },
     })
   })
 })
 
 describe('DogFormPage edit mode', () => {
-  it('shows the saved sex in the Sex select', async () => {
+  it('redirects home instead of showing the create form for a non-numeric id', async () => {
     renderEditForm('maple')
+
+    await screen.findByText('Dogs list')
+    expect(screen.queryByText('Add a dog')).not.toBeInTheDocument()
+  })
+
+  it('shows the saved sex in the Sex select', async () => {
+    renderEditForm(1)
 
     await screen.findByText('Edit Maple')
     await waitFor(() => {
@@ -193,7 +201,7 @@ describe('DogFormPage edit mode', () => {
   })
 
   it('shows the saved food in the Food select', async () => {
-    renderEditForm('maple')
+    renderEditForm(1)
 
     await screen.findByText('Edit Maple')
     await waitFor(() => {
@@ -202,7 +210,7 @@ describe('DogFormPage edit mode', () => {
   })
 
   it('shows the saved unit in the Unit select (non-default value)', async () => {
-    renderEditForm('odie')
+    renderEditForm(5)
 
     await screen.findByText('Edit Odie')
     const unitTriggers = screen.getAllByLabelText('Unit')
@@ -217,8 +225,8 @@ describe('DogFormPage edit mode', () => {
     const planPayloadCapture = vi.fn()
 
     server.use(
-      http.put('/api/dogs/:slug', async ({ request, params }) => {
-        dogPayloadCapture({ slug: params.slug, body: await request.json() })
+      http.put('/api/dogs/:id', async ({ request, params }) => {
+        dogPayloadCapture({ id: params.id, body: await request.json() })
         return HttpResponse.json({ data: odie })
       }),
       http.put('/api/feeding-plans/:id', async ({ request, params }) => {
@@ -238,7 +246,7 @@ describe('DogFormPage edit mode', () => {
     )
 
     const user = userEvent.setup()
-    renderEditForm('odie')
+    renderEditForm(5)
 
     await screen.findByText('Edit Odie')
     await user.click(screen.getByRole('button', { name: 'Save' }))
