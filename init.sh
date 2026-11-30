@@ -36,7 +36,7 @@ else
     echo "    How would you like to handle TLS?"
     echo "      1) Generate a self-signed certificate (recommended)"
     echo "      2) Use your own certificate and key files"
-    echo "      3) No TLS — serve over HTTP on port 80"
+    echo "      3) No TLS (serve over HTTP on port 80)"
     echo ""
     while :; do
       printf "    Choice [1]: "
@@ -131,7 +131,7 @@ docker run --rm \
   -e HOME=/tmp \
   -v "$PWD":/var/www/html \
   -w /var/www/html \
-  node:22-alpine sh -c "npm install && npm run build"
+  node:24-alpine sh -c "npm install && npm run build"
 
 echo "==> Starting the stack"
 $COMPOSE up -d
