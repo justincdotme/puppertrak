@@ -13,6 +13,7 @@ use App\Models\DogSupplement;
 use App\Models\Supplement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Manages a dog's supplement assignments.
@@ -27,7 +28,7 @@ final class DogSupplementController extends Controller
     public function index(Dog $dog): AnonymousResourceCollection
     {
         return DogSupplementResource::collection(
-            $dog->dogSupplements()->with('supplement')->get(),
+            $dog->dogSupplements()->with(['supplement', 'timeSlots'])->get(),
         );
     }
 
@@ -42,7 +43,7 @@ final class DogSupplementController extends Controller
         $data = $request->validated();
         $data['unit'] ??= Supplement::findOrFail($data['supplement_id'])->default_unit;
 
-        $dogSupplement = $dog->dogSupplements()->create($data);
+        $dogSupplement = DB::transaction(fn (): DogSupplement => $dog->dogSupplements()->create($data));
 
         return (new DogSupplementResource($dogSupplement->load('supplement')))->response()->setStatusCode(201);
     }
@@ -69,7 +70,7 @@ final class DogSupplementController extends Controller
             $data['start_date']    = null;
         }
 
-        $dogSupplement->update($data);
+        DB::transaction(fn (): bool => $dogSupplement->update($data));
 
         return new DogSupplementResource($dogSupplement->load('supplement'));
     }

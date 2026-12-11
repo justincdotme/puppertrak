@@ -32,7 +32,7 @@ final class HistoryController extends Controller
         $since = now()->subDays($days - 1)->startOfDay();
 
         $feedingEntries = $dog->feedingLogs()
-            ->with('food')
+            ->with(['food', 'feedTimeSlot'])
             ->where('fed_at', '>=', $since)
             ->get()
             ->map(fn (FeedingLog $log): array => array_merge(

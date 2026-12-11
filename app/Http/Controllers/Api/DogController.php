@@ -12,6 +12,7 @@ use App\Models\Dog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Manages dog profiles, including archiving and hiding.
@@ -36,7 +37,7 @@ final class DogController extends Controller
         }
 
         return DogResource::collection(
-            $query->with(['feedingPlans.food', 'dogSupplements.supplement'])->get(),
+            $query->with(['feedingPlans.food', 'dogSupplements.supplement', 'dogSupplements.timeSlots', 'feedTimeSlots', 'weights', 'vaccinations.vaccine', 'vetLinks.vet'])->get(),
         );
     }
 
@@ -47,7 +48,7 @@ final class DogController extends Controller
      */
     public function store(StoreDogRequest $request): JsonResponse
     {
-        $dog = Dog::create($request->validated());
+        $dog = DB::transaction(fn (): Dog => Dog::create($request->validated()));
 
         return (new DogResource($dog))
             ->response()
@@ -61,7 +62,7 @@ final class DogController extends Controller
      */
     public function show(Dog $dog): DogResource
     {
-        $dog->load(['feedingPlans.food', 'dogSupplements.supplement']);
+        $dog->load(['feedingPlans.food', 'dogSupplements.supplement', 'dogSupplements.timeSlots', 'feedTimeSlots', 'weights', 'vaccinations.vaccine', 'vetLinks.vet']);
 
         return new DogResource($dog);
     }
@@ -74,7 +75,7 @@ final class DogController extends Controller
      */
     public function update(UpdateDogRequest $request, Dog $dog): DogResource
     {
-        $dog->update($request->validated());
+        DB::transaction(fn (): bool => $dog->update($request->validated()));
 
         return new DogResource($dog);
     }

@@ -16,8 +16,6 @@ use Illuminate\Database\Eloquent\Model;
 class TodayService
 {
     /**
-     * Builds the today schedule and alert payload for one dog.
-     *
      * @param Dog $dog Dog with feedingPlans.food and dogSupplements.supplement loaded.
      *
      * @return array<string, mixed>
@@ -33,7 +31,7 @@ class TodayService
 
         /** @var Collection<int, FeedingLog> $feedingLogs */
         $feedingLogs = $dog->feedingLogs()
-            ->with('food')
+            ->with(['food', 'feedTimeSlot'])
             ->whereBetween('fed_at', [now()->startOfDay(), now()->endOfDay()])
             ->orderBy('fed_at')
             ->get();
@@ -81,14 +79,12 @@ class TodayService
     }
 
     /**
-     * Builds the dashboard payload for all active, visible dogs.
-     *
      * @return array<int, array<string, mixed>>
      */
     public function forAllDogs(): array
     {
         $dogs = Dog::active()->visible()
-            ->with(['feedingPlans.food', 'dogSupplements.supplement'])
+            ->with(['feedingPlans.food', 'dogSupplements.supplement', 'dogSupplements.timeSlots', 'feedTimeSlots', 'weights'])
             ->get();
 
         return $dogs->map(fn (Dog $dog): array => $this->forDog($dog))->values()->all();
@@ -307,8 +303,6 @@ class TodayService
     }
 
     /**
-     * Builds scheduled and as-needed supplement entries with aggregate counts.
-     *
      * @param Dog                              $dog          Dog with dogSupplements.supplement loaded.
      * @param CarbonInterval                   $variance     Window half-width.
      * @param array{0: Carbon, 1: Carbon}|null $hiddenWindow Today's hidden stretch, if any.
@@ -466,8 +460,6 @@ class TodayService
     }
 
     /**
-     * Whether today is a due day for a given assignment based on its frequency.
-     *
      * @param DogSupplement $assignment
      *
      * @return boolean
@@ -509,8 +501,7 @@ class TodayService
     }
 
     /**
-     * Builds a schedule entry for an assignment without specific times.
-     * These are due all day and never overdue.
+     * Untimed assignments are due all day and never overdue.
      *
      * @param DogSupplement                  $assignment
      * @param Collection<int, SupplementLog> $logs       Today's logs for this assignment.
