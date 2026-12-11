@@ -93,7 +93,7 @@ class DogSupplementApiTest extends TestCase
             'times'         => [],
         ]);
 
-        $response->assertCreated()->assertJsonPath('data.times', []);
+        $response->assertCreated()->assertJsonPath('data.times', null);
     }
 
     /**

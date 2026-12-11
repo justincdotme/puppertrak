@@ -26,7 +26,7 @@ final class FeedingLogController extends Controller
     {
         $query = FeedingLog::query()
             ->whereHas('dog', fn (Builder $dogs) => $dogs->visible())
-            ->with('food')
+            ->with(['food', 'feedTimeSlot'])
             ->orderByDesc('fed_at');
 
         if ($request->filled('dog')) {

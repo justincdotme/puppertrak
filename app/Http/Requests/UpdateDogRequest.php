@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Models\Dog;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class UpdateDogRequest extends FormRequest
 {
@@ -43,5 +45,34 @@ class UpdateDogRequest extends FormRequest
             'feed_times.*'          => ['date_format:H:i', 'distinct'],
             'feeding_instructions'  => ['sometimes', 'nullable', 'string'],
         ];
+    }
+
+    /**
+     * @param Validator $validator
+     *
+     * @return void
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            /** @var Dog $dog */
+            $dog = $this->route('dog');
+
+            foreach (['primary', 'emergency'] as $role) {
+                if (! $this->filled("{$role}_vet_phone") && ! $this->filled("{$role}_vet_address")) {
+                    continue;
+                }
+
+                // An omitted name means "the vet this dog already has", so the
+                // details are only homeless when there is no such vet.
+                $hasVet = $this->has("{$role}_vet_name")
+                    ? $this->filled("{$role}_vet_name")
+                    : $dog->vetLinks()->where('role', $role)->exists();
+
+                if (! $hasVet) {
+                    $validator->errors()->add("{$role}_vet_name", 'A vet name is required when a phone or address is given.');
+                }
+            }
+        });
     }
 }

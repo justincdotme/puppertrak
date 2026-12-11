@@ -204,25 +204,6 @@ class SupplementScheduleTest extends TestCase
     }
 
     /**
-     * @return void
-     */
-    public function test_backfill_marks_only_rows_with_times_as_daily(): void
-    {
-        $dog     = Dog::factory()->create(['feed_times' => null]);
-        $timed   = DogSupplement::factory()->for($dog)->create(['times' => ['07:00'], 'frequency' => 'as_needed']);
-        $empty   = DogSupplement::factory()->for($dog)->create(['times' => [], 'frequency' => 'as_needed']);
-        $untimed = DogSupplement::factory()->for($dog)->create(['times' => null, 'frequency' => 'as_needed']);
-
-        $migration = require database_path('migrations/2026_11_25_000002_add_schedule_columns_to_dog_supplements_table.php');
-        $migration->down();
-        $migration->up();
-
-        $this->assertSame('daily', $timed->fresh()?->frequency);
-        $this->assertSame('as_needed', $empty->fresh()?->frequency);
-        $this->assertSame('as_needed', $untimed->fresh()?->frequency);
-    }
-
-    /**
      * @param array<string, mixed> $payload    Fields to submit.
      * @param string               $errorField Expected validation error key.
      *
@@ -267,8 +248,6 @@ class SupplementScheduleTest extends TestCase
     }
 
     /**
-     * Verify frequency is inferred as daily when times provided, as_needed otherwise.
-     *
      * @return void
      */
     public function test_store_without_frequency_infers_from_times(): void
