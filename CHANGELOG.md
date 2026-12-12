@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.1.0] - 2026-12-12
+
+### Added
+- Forgotten meals, skips, supplements and illness/injury notes can be added to any past day from both History pages
+- Scheduled meals and supplements that nobody logged show in History as Not logged, and tapping one opens the form filled in
+- Illness/injury notes appear in History and can be edited there
+- History lists every day in the chosen dates, including empty ones, for up to 366 days at a time
+- Date filters on each dog's own History page
+
+### Changed
+- Past days are judged by the schedule that applied then, so later schedule changes don't rewrite them, and time a dog was hidden or archived never counts as missed
+- Weights, vaccinations, vets and schedules are stored as separate records, and dogs with the same vet share one entry for it
+- A vet phone or address needs a vet name
+
+### Fixed
+- Changing a dog's meal times no longer hides a meal already missed that day
+- Past doses keep the supplement's name after it is removed from a dog
+- Entries save at the intended day and time when the browser is in another timezone
+- Feeding forms say why an entry was rejected, and ask for a time when it is left blank
+
 ## [1.0.1] - 2026-11-30
 
 ### Fixed
