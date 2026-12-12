@@ -52,4 +52,5 @@ Route::post('dogs/{dog}/health-notes', [HealthNoteController::class, 'store']);
 Route::put('health-notes/{health_note}', [HealthNoteController::class, 'update']);
 Route::delete('health-notes/{health_note}', [HealthNoteController::class, 'destroy']);
 
-Route::get('dogs/{dog}/history', [HistoryController::class, 'index']);
+Route::get('history', [HistoryController::class, 'index']);
+Route::get('dogs/{dog}/history', [HistoryController::class, 'show']);

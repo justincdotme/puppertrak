@@ -2,16 +2,19 @@
   "data": [
     {
       "date": "2026-09-07",
+      "meal_times": [{ "dog_id": 1, "times": ["07:00", "18:00"] }],
       "entries": [
         {
           "type": "feeding",
           "id": 5,
           "dog_id": 1,
+          "dog_name": "Maple",
           "food_id": 1,
           "food_name": "Purina Pro Plan Sensitive Skin",
           "amount": "1.00",
           "unit": "cup",
           "fed_at": "2026-09-07T07:05:00-07:00",
+          "feed_time": "07:00",
           "was_skipped": false,
           "skip_reason": null,
           "notes": null
@@ -20,11 +23,13 @@
     },
     {
       "date": "2026-09-06",
+      "meal_times": [{ "dog_id": 1, "times": ["07:00", "17:30"] }],
       "entries": [
         {
           "type": "supplement",
           "id": 2,
           "dog_id": 1,
+          "dog_name": "Maple",
           "dog_supplement_id": 2,
           "supplement_name": "Cosequin",
           "amount_given": "1.00",
@@ -35,58 +40,49 @@
           "notes": null
         },
         {
+          "type": "unlogged_feeding",
+          "dog_id": 1,
+          "dog_name": "Maple",
+          "time": "17:30",
+          "scheduled_at": "2026-09-06T17:30:00-07:00"
+        },
+        {
+          "type": "health_note",
+          "id": 1,
+          "dog_id": 1,
+          "dog_name": "Maple",
+          "occurred_at": "2026-09-06T13:00:00-07:00",
+          "title": "Upset stomach",
+          "body": "Vomited after lunch"
+        },
+        {
           "type": "feeding",
           "id": 2,
           "dog_id": 1,
+          "dog_name": "Maple",
           "food_id": null,
           "food_name": null,
           "amount": "0.00",
           "unit": "cup",
-          "fed_at": "2026-09-06T18:10:00-07:00",
+          "fed_at": "2026-09-06T07:10:00-07:00",
+          "feed_time": "07:00",
           "was_skipped": true,
           "skip_reason": "wouldn't eat",
           "notes": null
         },
         {
-          "type": "supplement",
-          "id": 3,
+          "type": "unlogged_supplement",
           "dog_id": 1,
-          "dog_supplement_id": 3,
-          "supplement_name": "FortiFlora",
-          "amount_given": "1.00",
-          "unit": "sachet",
-          "given_at": "2026-09-06T07:35:00-07:00",
-          "was_skipped": false,
-          "skip_reason": null,
-          "notes": null
-        },
-        {
-          "type": "supplement",
-          "id": 1,
-          "dog_id": 1,
-          "dog_supplement_id": 1,
-          "supplement_name": "Fish oil",
-          "amount_given": "1.00",
-          "unit": "pump",
-          "given_at": "2026-09-06T07:05:00-07:00",
-          "was_skipped": false,
-          "skip_reason": null,
-          "notes": null
-        },
-        {
-          "type": "feeding",
-          "id": 1,
-          "dog_id": 1,
-          "food_id": 1,
-          "food_name": "Purina Pro Plan Sensitive Skin",
-          "amount": "1.00",
-          "unit": "cup",
-          "fed_at": "2026-09-06T07:05:00-07:00",
-          "was_skipped": false,
-          "skip_reason": null,
-          "notes": null
+          "dog_name": "Maple",
+          "dog_supplement_id": 9,
+          "supplement_name": "Probiotic",
+          "dose": "2.00",
+          "unit": "scoop",
+          "time": null,
+          "scheduled_at": null
         }
       ]
-    }
+    },
+    { "date": "2026-09-05", "meal_times": [], "entries": [] }
   ]
 }

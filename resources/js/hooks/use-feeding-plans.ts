@@ -20,29 +20,29 @@ export function useCreateFeedingPlan(dogId: number) {
   return useMutation({
     mutationFn: (payload: FeedingPlanPayload) => createFeedingPlan(dogId, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
+      queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }
 
-export function useUpdateFeedingPlan(dogId: number, id: number) {
+export function useUpdateFeedingPlan(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (payload: Partial<FeedingPlanPayload>) => updateFeedingPlan(id, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
+      queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }
 
-export function useDeleteFeedingPlan(dogId: number) {
+export function useDeleteFeedingPlan() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => deleteFeedingPlan(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
+      queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Models\FeedingLog;
+use App\Services\DaySchedule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Validator;
 
 class UpdateFeedingLogRequest extends FormRequest
@@ -57,13 +59,18 @@ class UpdateFeedingLogRequest extends FormRequest
 
             /** @var FeedingLog $feedingLog */
             $feedingLog = $this->route('feeding_log');
-            $feedTimes  = $feedingLog->dog->feed_times ?? [];
 
-            // Dog schedules change over time, so a log's existing feed_time may no
-            // longer be scheduled. Allow resubmitting it unchanged so other edits
-            // to the same log aren't blocked by a stale value.
-            if (! in_array($feedTime, $feedTimes, true) && $feedTime !== $feedingLog->feed_time) {
-                $validator->errors()->add('feed_time', 'The selected feed time is not one of this dog\'s scheduled feed times.');
+            // Resubmitting the stored time must not block other edits to a log
+            // whose time has since left the schedule.
+            if ($feedTime === $feedingLog->feed_time) {
+                return;
+            }
+
+            $fedAt = Carbon::parse($this->input('fed_at') ?? $feedingLog->fed_at)->setTimezone(config('app.timezone'));
+            $times = app(DaySchedule::class)->timesOn($feedingLog->dog->feedTimeSlots()->withTrashed()->get(), $fedAt);
+
+            if (! in_array($feedTime, $times, true)) {
+                $validator->errors()->add('feed_time', 'That meal time was not on this dog\'s schedule that day.');
             }
         });
     }

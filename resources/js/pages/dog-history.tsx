@@ -1,54 +1,47 @@
 import { useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { AppHeader, Screen } from '@/components/app/app-header'
-import { DayGroup } from '@/components/app/day-group'
-import { LogEditSheet } from '@/components/forms/log-edit-sheet'
-import { useDogHistory } from '@/hooks/use-history'
+import { HistoryDays } from '@/components/app/history-days'
+import { HistoryRangeFields } from '@/components/app/history-range-fields'
 import { useDog } from '@/hooks/use-dogs'
-import type { HistoryEntry } from '@/api/types'
+import { useDogHistory } from '@/hooks/use-history'
+import { defaultRange } from '@/lib/history-range'
 
 export function DogHistoryPage() {
   const { id: rawId } = useParams<{ id: string }>()
   const dogId = Number(rawId) || 0
-  const { data: dog, isLoading: dogLoading } = useDog(dogId)
-  const { data: days, isLoading: historyLoading } = useDogHistory(dogId, 7)
-
-  const [editEntry, setEditEntry] = useState<HistoryEntry | null>(null)
-  const [editOpen, setEditOpen] = useState(false)
+  const [range, setRange] = useState(defaultRange)
+  const { data: dog, isLoading: dogLoading, isError: dogFailed } = useDog(dogId)
+  const {
+    data: days,
+    isLoading: historyLoading,
+    isError: historyFailed,
+  } = useDogHistory(dogId, range)
 
   if (!dogId) return <Navigate to="/" replace />
-  if (dogLoading || historyLoading) return null
-
-  function handleEdit(entry: HistoryEntry) {
-    setEditEntry(entry)
-    setEditOpen(true)
-  }
+  if (dogLoading) return null
 
   return (
     <div>
       <AppHeader
-        title="Feeding history"
-        subtitle={`Last 7 days${dog ? ` · ${dog.name}` : ''}`}
+        title="History"
+        subtitle={dog?.name}
         backTo={`/dogs/${dogId}`}
         backLabel={dog?.name ?? 'Back'}
       />
 
       <Screen>
-        {(days ?? []).map(day => (
-          <DayGroup key={day.date} date={day.date} entries={day.entries} onEdit={handleEdit} />
-        ))}
-        {days?.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nothing logged in the last 7 days.</p>
-        )}
-      </Screen>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <HistoryRangeFields range={range} onChange={setRange} />
+        </div>
 
-      <LogEditSheet
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        entry={editEntry}
-        dogId={dogId}
-        feedTimes={dog?.feed_times ?? []}
-      />
+        {historyLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
+        {(dogFailed || historyFailed) && (
+          <p className="text-sm text-destructive">History could not be loaded.</p>
+        )}
+
+        {dog && <HistoryDays days={days ?? []} dogs={[dog]} />}
+      </Screen>
     </div>
   )
 }

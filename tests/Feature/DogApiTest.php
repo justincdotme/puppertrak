@@ -85,7 +85,7 @@ class DogApiTest extends TestCase
      */
     public function test_updating_a_dog_edits_vet_contacts_and_feed_times(): void
     {
-        $dog = Dog::factory()->create(['feed_times' => ['07:00']]);
+        $dog = Dog::factory()->create(['feed_times' => ['07:00'], 'emergency_vet_name' => 'City ER']);
 
         $response = $this->putJson("/api/dogs/{$dog->id}", [
             'primary_vet_name'    => 'Dr. New Vet',

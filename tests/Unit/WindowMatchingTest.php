@@ -6,11 +6,10 @@ namespace Tests\Unit;
 
 use App\Models\SupplementLog;
 use Carbon\Carbon;
-use Carbon\CarbonInterval;
 use Illuminate\Database\Eloquent\Collection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
-use Tests\Utils\TodayServiceTestable;
+use Tests\Utils\DayScheduleTestable;
 
 class WindowMatchingTest extends TestCase
 {
@@ -121,10 +120,11 @@ class WindowMatchingTest extends TestCase
             return $log;
         }, $logData));
 
-        $service  = new TodayServiceTestable;
-        $variance = CarbonInterval::minutes($varianceMinutes);
+        config(['puppertrak.reminder_variance_minutes' => $varianceMinutes]);
 
-        [$schedule, $extras] = $service->exposeMatchToWindows($times, $logs, 'given_at', $variance);
+        $moments = array_map(fn (string $time): Carbon => Carbon::parse("2026-09-07 {$time}"), $times);
+
+        [$schedule, $extras] = (new DayScheduleTestable)->exposeMatchToWindows($moments, $logs);
 
         $matched = collect($schedule)->filter(fn (array $entry): bool => $entry['log'] !== null)->count();
         $this->assertSame($expectedMatched, $matched, 'matched count');

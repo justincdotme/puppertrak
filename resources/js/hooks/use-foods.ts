@@ -24,6 +24,9 @@ export function useUpdateFood(id: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['foods'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      // History shows the name on every past log.
+      queryClient.invalidateQueries({ queryKey: ['dogs'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }

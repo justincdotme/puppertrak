@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\DefersRelatedWrites;
+use App\Models\Concerns\HasCareRecords;
+use App\Models\Concerns\HasTrackingPauses;
+use App\Services\CareRecords\VaccinationDateWriter;
+use App\Services\CareRecords\VetLinkWriter;
+use App\Services\CareRecords\WeightWriter;
+use App\Services\TimeSlotSync;
+use Carbon\CarbonInterface;
 use Database\Factories\DogFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -40,18 +47,16 @@ use Illuminate\Support\Carbon;
     'owner_name',
     'owner_phone',
     'notes',
-    'meta',
     'feed_times',
     'feeding_instructions',
-    'archived_at',
-    'hidden_at',
-    'tracking_paused_at',
-    'tracking_resumed_at',
 ])]
 class Dog extends Model
 {
+    use DefersRelatedWrites;
+    use HasCareRecords;
     /** @use HasFactory<DogFactory> */
     use HasFactory;
+    use HasTrackingPauses;
 
     /**
      * @return void
@@ -64,10 +69,13 @@ class Dog extends Model
             }
         });
 
-        static::updating(function (Dog $dog): void {
-            if ($dog->isDirty('feed_times')) {
-                $dog->feed_times_set_at = now();
-            }
+        // Feed times set at creation start with the dog. Later ones start now.
+        static::created(function (Dog $dog): void {
+            $dog->flushDeferredWrites($dog->created_at);
+        });
+
+        static::saved(function (Dog $dog): void {
+            $dog->flushDeferredWrites();
         });
     }
 
@@ -85,6 +93,14 @@ class Dog extends Model
     public function feedingLogs(): HasMany
     {
         return $this->hasMany(FeedingLog::class);
+    }
+
+    /**
+     * @return HasMany<DogFeedTime, $this>
+     */
+    public function feedTimeSlots(): HasMany
+    {
+        return $this->hasMany(DogFeedTime::class);
     }
 
     /**
@@ -109,26 +125,6 @@ class Dog extends Model
     public function healthNotes(): HasMany
     {
         return $this->hasMany(HealthNote::class);
-    }
-
-    /**
-     * @param Builder<Dog> $query
-     *
-     * @return Builder<Dog>
-     */
-    public function scopeActive(Builder $query): Builder
-    {
-        return $query->whereNull('archived_at');
-    }
-
-    /**
-     * @param Builder<Dog> $query
-     *
-     * @return Builder<Dog>
-     */
-    public function scopeVisible(Builder $query): Builder
-    {
-        return $query->whereNull('hidden_at');
     }
 
     /**
@@ -188,6 +184,22 @@ class Dog extends Model
     }
 
     /**
+     * @return Attribute<array<int, string>|null, array<int, string>|null>
+     */
+    protected function feedTimes(): Attribute
+    {
+        return $this->deferredAttribute('feed_times', function (): ?array {
+            $labels = $this->feedTimeSlots
+                ->map(fn (DogFeedTime $slot): string => $slot->label())
+                ->sort()
+                ->values()
+                ->all();
+
+            return $labels === [] ? null : $labels;
+        });
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -196,16 +208,41 @@ class Dog extends Model
             'date_of_birth'         => 'date',
             'age_years_recorded_on' => 'date',
             'is_neutered_or_spayed' => 'boolean',
-            'weight'                => 'decimal:2',
-            'rabies_vaccine_date'   => 'date',
-            'da2pp_vaccine_date'    => 'date',
-            'meta'                  => 'array',
-            'feed_times'            => 'array',
-            'feed_times_set_at'     => 'datetime',
-            'archived_at'           => 'datetime',
-            'hidden_at'             => 'datetime',
-            'tracking_paused_at'    => 'datetime',
-            'tracking_resumed_at'   => 'datetime',
         ];
+    }
+
+    /**
+     * @param CarbonInterface|null $stamp Timestamp for new slot rows instead of now.
+     *
+     * @return void
+     */
+    private function flushDeferredWrites(?CarbonInterface $stamp = null): void
+    {
+        $writes = $this->pullDeferredWrites();
+
+        if ($writes === []) {
+            return;
+        }
+
+        if (array_key_exists('feed_times', $writes)) {
+            app(TimeSlotSync::class)->sync($this->feedTimeSlots(), $writes['feed_times'] ?? [], $stamp);
+        }
+
+        app(WeightWriter::class)->write($this, $writes);
+
+        foreach ([Vaccine::RABIES => 'rabies_vaccine_date', Vaccine::DA2PP => 'da2pp_vaccine_date'] as $vaccineName => $key) {
+            if (array_key_exists($key, $writes)) {
+                app(VaccinationDateWriter::class)->write($this, $vaccineName, $writes[$key]);
+            }
+        }
+
+        foreach ([DogVet::ROLE_PRIMARY, DogVet::ROLE_EMERGENCY] as $role) {
+            app(VetLinkWriter::class)->write($this, $role, $writes);
+        }
+
+        $this->unsetRelation('feedTimeSlots')
+            ->unsetRelation('weights')
+            ->unsetRelation('vaccinations')
+            ->unsetRelation('vetLinks');
     }
 }

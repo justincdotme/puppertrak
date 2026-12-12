@@ -1,5 +1,4 @@
 import { http, HttpResponse } from 'msw'
-import list from '../fixtures/feeding-logs/list.json'
 import created from '../fixtures/feeding-logs/created.json'
 import updated from '../fixtures/feeding-logs/updated.json'
 import validationError from '../fixtures/feeding-logs/validation-422.json'
@@ -11,7 +10,6 @@ interface FeedingLogRequestBody {
 }
 
 export const feedingLogHandlers = [
-  http.get('/api/feeding-logs', () => HttpResponse.json(list)),
   http.post('/api/dogs/:id/feeding-logs', async ({ request }) => {
     const body = (await request.json()) as FeedingLogRequestBody
     if (Number(body.amount) === 0 && !body.skip_reason) {

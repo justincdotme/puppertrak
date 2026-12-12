@@ -9,9 +9,11 @@ use App\Http\Requests\StoreDogRequest;
 use App\Http\Requests\UpdateDogRequest;
 use App\Http\Resources\DogResource;
 use App\Models\Dog;
+use App\Models\DogTrackingPause;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Manages dog profiles, including archiving and hiding.
@@ -26,7 +28,7 @@ final class DogController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         if ($request->boolean('archived')) {
-            $query = Dog::query()->whereNotNull('archived_at');
+            $query = Dog::archived();
         } else {
             $query = Dog::active();
 
@@ -36,7 +38,7 @@ final class DogController extends Controller
         }
 
         return DogResource::collection(
-            $query->with(['feedingPlans.food', 'dogSupplements.supplement'])->get(),
+            $query->with(['feedingPlans.food', 'dogSupplements.supplement', 'dogSupplements.timeSlots', 'feedTimeSlots', 'trackingPauses', 'weights', 'vaccinations.vaccine', 'vetLinks.vet'])->get(),
         );
     }
 
@@ -47,7 +49,7 @@ final class DogController extends Controller
      */
     public function store(StoreDogRequest $request): JsonResponse
     {
-        $dog = Dog::create($request->validated());
+        $dog = DB::transaction(fn (): Dog => Dog::create($request->validated()));
 
         return (new DogResource($dog))
             ->response()
@@ -61,7 +63,7 @@ final class DogController extends Controller
      */
     public function show(Dog $dog): DogResource
     {
-        $dog->load(['feedingPlans.food', 'dogSupplements.supplement']);
+        $dog->load(['feedingPlans.food', 'dogSupplements.supplement', 'dogSupplements.timeSlots', 'feedTimeSlots', 'trackingPauses', 'weights', 'vaccinations.vaccine', 'vetLinks.vet']);
 
         return new DogResource($dog);
     }
@@ -74,7 +76,7 @@ final class DogController extends Controller
      */
     public function update(UpdateDogRequest $request, Dog $dog): DogResource
     {
-        $dog->update($request->validated());
+        DB::transaction(fn (): bool => $dog->update($request->validated()));
 
         return new DogResource($dog);
     }
@@ -86,7 +88,7 @@ final class DogController extends Controller
      */
     public function archive(Dog $dog): DogResource
     {
-        $dog->update(['archived_at' => now()]);
+        $dog->pauseTracking(DogTrackingPause::KIND_ARCHIVED);
 
         return new DogResource($dog);
     }
@@ -98,7 +100,7 @@ final class DogController extends Controller
      */
     public function unarchive(Dog $dog): DogResource
     {
-        $dog->update(['archived_at' => null]);
+        $dog->resumeTracking(DogTrackingPause::KIND_ARCHIVED);
 
         return new DogResource($dog);
     }
@@ -110,9 +112,7 @@ final class DogController extends Controller
      */
     public function hide(Dog $dog): DogResource
     {
-        if ($dog->hidden_at === null) {
-            $dog->update(['hidden_at' => now()]);
-        }
+        $dog->pauseTracking(DogTrackingPause::KIND_HIDDEN);
 
         return new DogResource($dog);
     }
@@ -124,15 +124,7 @@ final class DogController extends Controller
      */
     public function unhide(Dog $dog): DogResource
     {
-        if ($dog->hidden_at === null) {
-            return new DogResource($dog);
-        }
-
-        $dog->update([
-            'hidden_at'           => null,
-            'tracking_paused_at'  => $dog->hidden_at,
-            'tracking_resumed_at' => now(),
-        ]);
+        $dog->resumeTracking(DogTrackingPause::KIND_HIDDEN);
 
         return new DogResource($dog);
     }

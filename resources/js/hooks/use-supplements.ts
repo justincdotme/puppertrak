@@ -29,6 +29,9 @@ export function useUpdateSupplement(id: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['supplements'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      // History shows the name on every past log.
+      queryClient.invalidateQueries({ queryKey: ['dogs'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\Dog;
+use App\Models\DogTrackingPause;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -37,21 +38,17 @@ class DogFactory extends Factory
             'allergies'             => null,
             'medical_conditions'    => null,
             'current_medications'   => null,
-            'primary_vet_name'      => fake()->optional()->name(),
-            'primary_vet_phone'     => fake()->optional()->phoneNumber(),
-            'primary_vet_address'   => fake()->optional()->address(),
-            'emergency_vet_name'    => fake()->optional()->name(),
-            'emergency_vet_phone'   => fake()->optional()->phoneNumber(),
-            'emergency_vet_address' => fake()->optional()->address(),
+            'primary_vet_name'      => null,
+            'primary_vet_phone'     => null,
+            'primary_vet_address'   => null,
+            'emergency_vet_name'    => null,
+            'emergency_vet_phone'   => null,
+            'emergency_vet_address' => null,
             'owner_name'            => fake()->name(),
             'owner_phone'           => fake()->phoneNumber(),
             'notes'                 => null,
             'feed_times'            => ['07:00', '18:00'],
             'feeding_instructions'  => null,
-            'archived_at'           => null,
-            'hidden_at'             => null,
-            'tracking_paused_at'    => null,
-            'tracking_resumed_at'   => null,
         ];
     }
 
@@ -60,7 +57,7 @@ class DogFactory extends Factory
      */
     public function archived(): static
     {
-        return $this->state(fn (): array => ['archived_at' => now()]);
+        return $this->afterCreating(fn (Dog $dog) => $dog->pauseTracking(DogTrackingPause::KIND_ARCHIVED));
     }
 
     /**
@@ -68,6 +65,6 @@ class DogFactory extends Factory
      */
     public function hidden(): static
     {
-        return $this->state(fn (): array => ['hidden_at' => now()]);
+        return $this->afterCreating(fn (Dog $dog) => $dog->pauseTracking(DogTrackingPause::KIND_HIDDEN));
     }
 }
