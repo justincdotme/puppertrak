@@ -22,6 +22,7 @@ export function useCreateHealthNote(dogId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }
@@ -33,6 +34,7 @@ export function useUpdateHealthNote(dogId: number, id: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }
@@ -44,6 +46,7 @@ export function useDeleteHealthNote(dogId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }

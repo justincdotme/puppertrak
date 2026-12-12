@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Models\Dog;
+use App\Models\DogTrackingPause;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -48,10 +49,6 @@ class DogFactory extends Factory
             'notes'                 => null,
             'feed_times'            => ['07:00', '18:00'],
             'feeding_instructions'  => null,
-            'archived_at'           => null,
-            'hidden_at'             => null,
-            'tracking_paused_at'    => null,
-            'tracking_resumed_at'   => null,
         ];
     }
 
@@ -60,7 +57,7 @@ class DogFactory extends Factory
      */
     public function archived(): static
     {
-        return $this->state(fn (): array => ['archived_at' => now()]);
+        return $this->afterCreating(fn (Dog $dog) => $dog->pauseTracking(DogTrackingPause::KIND_ARCHIVED));
     }
 
     /**
@@ -68,6 +65,6 @@ class DogFactory extends Factory
      */
     public function hidden(): static
     {
-        return $this->state(fn (): array => ['hidden_at' => now()]);
+        return $this->afterCreating(fn (Dog $dog) => $dog->pauseTracking(DogTrackingPause::KIND_HIDDEN));
     }
 }

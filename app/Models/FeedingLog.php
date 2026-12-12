@@ -38,7 +38,7 @@ class FeedingLog extends Model
 
             $log->dog_feed_time_id = $time === null
                 ? null
-                : DogFeedTime::resolveFor((int) $log->dog_id, (string) $time)->id;
+                : DogFeedTime::resolveFor((int) $log->dog_id, (string) $time, $log->fed_at ?? now())->id;
 
             $log->unsetRelation('feedTimeSlot');
         });

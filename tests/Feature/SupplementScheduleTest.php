@@ -404,10 +404,7 @@ class SupplementScheduleTest extends TestCase
     public function test_hidden_dog_excluded_from_dashboard_with_schedules(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-11-20 12:00'));
-        Dog::factory()->create([
-            'feed_times' => null,
-            'hidden_at'  => now()->subHour(),
-        ]);
+        Dog::factory()->hidden()->create(['feed_times' => null]);
 
         $response = $this->getJson('/api/dashboard/today');
 

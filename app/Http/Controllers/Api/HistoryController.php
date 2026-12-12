@@ -5,60 +5,45 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\FeedingLogResource;
-use App\Http\Resources\SupplementLogResource;
+use App\Http\Requests\HistoryRequest;
 use App\Models\Dog;
-use App\Models\FeedingLog;
-use App\Models\SupplementLog;
-use Carbon\Carbon;
+use App\Services\HistoryService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 
 /**
- * Serves a dog's merged feeding and supplement log history.
+ * Serves day-by-day history for all dogs or for one.
  */
 final class HistoryController extends Controller
 {
     /**
-     * @param Request $request
-     * @param Dog     $dog
+     * @param HistoryRequest $request
+     * @param HistoryService $history
      *
      * @return JsonResponse
      */
-    public function index(Request $request, Dog $dog): JsonResponse
+    public function index(HistoryRequest $request, HistoryService $history): JsonResponse
     {
-        $days  = max(1, (int) $request->query('days', 7));
-        $since = now()->subDays($days - 1)->startOfDay();
+        $dogs = Dog::visible()
+            ->when($request->filled('dog'), fn (Builder $query) => $query->whereKey($request->integer('dog')))
+            ->orderBy('name')
+            ->get();
 
-        $feedingEntries = $dog->feedingLogs()
-            ->with(['food', 'feedTimeSlot'])
-            ->where('fed_at', '>=', $since)
-            ->get()
-            ->map(fn (FeedingLog $log): array => array_merge(
-                ['type' => 'feeding'],
-                (new FeedingLogResource($log))->toArray($request),
-            ));
+        return response()->json(['data' => $history->forDogs($dogs, $request->firstDay(), $request->lastDay())]);
+    }
 
-        $supplementEntries = $dog->supplementLogs()
-            ->with('dogSupplement.supplement')
-            ->where('given_at', '>=', $since)
-            ->get()
-            ->map(fn (SupplementLog $log): array => array_merge(
-                ['type' => 'supplement'],
-                (new SupplementLogResource($log))->toArray($request),
-            ));
-
-        $grouped = $feedingEntries->concat($supplementEntries)
-            ->sortByDesc(fn (array $entry): string => $entry['fed_at'] ?? $entry['given_at'])
-            ->groupBy(fn (array $entry): string => Carbon::parse($entry['fed_at'] ?? $entry['given_at'])->toDateString())
-            ->sortKeysDesc()
-            ->map(fn (Collection $entries, string $date): array => [
-                'date'    => $date,
-                'entries' => $entries->values()->all(),
-            ])
-            ->values();
-
-        return response()->json(['data' => $grouped]);
+    /**
+     * @param HistoryRequest $request
+     * @param HistoryService $history
+     * @param Dog            $dog
+     *
+     * @return JsonResponse
+     */
+    public function show(HistoryRequest $request, HistoryService $history, Dog $dog): JsonResponse
+    {
+        return response()->json([
+            'data' => $history->forDogs(new Collection([$dog]), $request->firstDay(), $request->lastDay()),
+        ]);
     }
 }

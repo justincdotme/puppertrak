@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Dog;
 use App\Models\DogSupplement;
+use App\Models\DogTrackingPause;
 use App\Models\FeedingLog;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -142,19 +143,20 @@ class DogHideApiTest extends TestCase
             'feed_time' => '07:00',
         ]);
 
-        $dog->update(['hidden_at' => now()]);
+        $dog->pauseTracking(DogTrackingPause::KIND_HIDDEN);
 
         Carbon::setTestNow(Carbon::parse('today 08:00'));
-        $dog->update(['hidden_at' => null, 'tracking_resumed_at' => now()]);
+        $dog->resumeTracking(DogTrackingPause::KIND_HIDDEN);
 
-        $response = $this->getJson("/api/dogs/{$dog->id}/history?days=7");
+        $yesterday = now()->subDay()->toDateString();
+        $response  = $this->getJson("/api/dogs/{$dog->id}/history?from={$yesterday}&to={$yesterday}");
 
-        $response->assertOk()->assertJsonCount(1, 'data');
+        $response->assertOk()->assertJsonPath('data.0.entries.0.type', 'feeding');
     }
 
     /**
      * Meal slots that passed while the dog was hidden should not trigger
-     * a missed meal alert after un-hiding.
+     * a missed meal alert after unhiding.
      *
      * @return void
      */
@@ -166,7 +168,7 @@ class DogHideApiTest extends TestCase
             'created_at' => now()->subDays(2),
         ]);
 
-        $dog->update(['hidden_at' => Carbon::parse('today 06:30')]);
+        $dog->pauseTracking(DogTrackingPause::KIND_HIDDEN, Carbon::parse('today 06:30'));
 
         Carbon::setTestNow(Carbon::parse('today 14:00'));
         $this->postJson("/api/dogs/{$dog->id}/unhide")->assertOk();
@@ -194,7 +196,7 @@ class DogHideApiTest extends TestCase
             'created_at' => now()->subDays(2),
         ]);
 
-        $dog->update(['hidden_at' => Carbon::parse('today 06:30')]);
+        $dog->pauseTracking(DogTrackingPause::KIND_HIDDEN, Carbon::parse('today 06:30'));
 
         Carbon::setTestNow(Carbon::parse('today 14:00'));
         $this->postJson("/api/dogs/{$dog->id}/unhide")->assertOk();
@@ -250,8 +252,8 @@ class DogHideApiTest extends TestCase
     }
 
     /**
-     * Re-hiding must not move the start of the hidden window, or slots missed
-     * early in that window would come back as overdue after un-hiding.
+     * Rehiding must not move the start of the hidden window, or slots missed
+     * early in that window would come back as overdue after unhiding.
      *
      * @return void
      */
@@ -281,9 +283,7 @@ class DogHideApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.hidden_at', null);
 
-        $dog->refresh();
-        $this->assertNull($dog->tracking_paused_at);
-        $this->assertNull($dog->tracking_resumed_at);
+        $this->assertDatabaseCount('dog_tracking_pauses', 0);
 
         $this->getJson("/api/dogs/{$dog->id}/today")
             ->assertOk()
@@ -328,8 +328,7 @@ class DogHideApiTest extends TestCase
      */
     public function test_hidden_dog_excluded_from_include_hidden_when_archived(): void
     {
-        $dog = Dog::factory()->create();
-        $dog->update(['archived_at' => now(), 'hidden_at' => now()]);
+        $dog = Dog::factory()->archived()->hidden()->create();
 
         $response = $this->getJson('/api/dogs?include_hidden=1');
 

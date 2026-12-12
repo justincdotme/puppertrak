@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Services\DaySchedule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Validator;
 
 class StoreFeedingLogRequest extends FormRequest
@@ -51,11 +53,12 @@ class StoreFeedingLogRequest extends FormRequest
             }
 
             /** @var \App\Models\Dog $dog */
-            $dog       = $this->route('dog');
-            $feedTimes = $dog->feed_times ?? [];
+            $dog   = $this->route('dog');
+            $fedAt = Carbon::parse($this->input('fed_at') ?? now())->setTimezone(config('app.timezone'));
+            $times = app(DaySchedule::class)->timesOn($dog->feedTimeSlots()->withTrashed()->get(), $fedAt);
 
-            if (! in_array($feedTime, $feedTimes, true)) {
-                $validator->errors()->add('feed_time', 'The selected feed time is not one of this dog\'s scheduled feed times.');
+            if (! in_array($feedTime, $times, true)) {
+                $validator->errors()->add('feed_time', 'That meal time was not on this dog\'s schedule that day.');
             }
         });
     }

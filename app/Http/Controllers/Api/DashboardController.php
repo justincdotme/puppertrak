@@ -24,7 +24,7 @@ final class DashboardController extends Controller
     public function today(TodayService $todayService, ?Dog $dog = null): DogTodayResource|AnonymousResourceCollection
     {
         if ($dog !== null) {
-            $dog->load(['feedingPlans.food', 'dogSupplements.supplement', 'dogSupplements.timeSlots', 'feedTimeSlots', 'weights']);
+            $dog->load(['feedingPlans.food', 'dogSupplements.supplement', 'dogSupplements.timeSlots', 'feedTimeSlots', 'trackingPauses', 'weights']);
 
             return new DogTodayResource($todayService->forDog($dog));
         }

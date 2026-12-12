@@ -70,8 +70,8 @@ return new class extends Migration
     }
 
     /**
-     * Greedy nearest-first match for one calendar day, mirroring
-     * TodayService::matchToWindows semantics: ties go to the earlier time.
+     * Greedy nearest-first match for one calendar day. Ties go to the earlier
+     * time.
      *
      * @param array<int, string>        $feedTimes Scheduled HH:MM strings.
      * @param Collection<int, stdClass> $dayLogs   Logs for one day, ordered by fed_at.

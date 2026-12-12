@@ -255,7 +255,9 @@ class NormalizeSchemaMigrationTest extends TestCase
 
         return array_values(array_filter(
             $files,
-            fn (string $file): bool => str_contains(basename($file), '2026_12_11_') === $normalization,
+            fn (string $file): bool => $normalization
+                ? str_contains(basename($file), '2026_12_11_')
+                : strcmp(basename($file), '2026_12_11_') < 0,
         ));
     }
 

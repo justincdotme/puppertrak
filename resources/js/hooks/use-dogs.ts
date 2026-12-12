@@ -38,6 +38,7 @@ export function useCreateDog() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }
@@ -49,6 +50,7 @@ export function useUpdateDog(id: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }
@@ -60,6 +62,7 @@ export function useArchiveDog() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }
@@ -71,6 +74,7 @@ export function useUnarchiveDog() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }
@@ -82,6 +86,7 @@ export function useHideDog() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }
@@ -93,6 +98,7 @@ export function useUnhideDog() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }

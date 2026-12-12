@@ -11,10 +11,10 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { server } from '@/test/server'
 import updatedFeedingLog from '@/test/fixtures/feeding-logs/updated.json'
 import updatedSupplementLog from '@/test/fixtures/supplement-logs/updated.json'
-import type { FeedingLog, HistoryEntry } from '@/api/types'
+import type { FeedingLog, LogEntry } from '@/api/types'
 
 interface SheetProps {
-  entry: HistoryEntry
+  entry: LogEntry
   feedTimes?: string[]
   open?: boolean
 }
@@ -55,7 +55,7 @@ function renderSheet(props: SheetProps) {
   }
 }
 
-function makeFeedingEntry(overrides: Partial<FeedingLog> = {}): HistoryEntry {
+function makeFeedingEntry(overrides: Partial<FeedingLog> = {}): LogEntry {
   return {
     type: 'feeding',
     id: 5,
@@ -73,7 +73,7 @@ function makeFeedingEntry(overrides: Partial<FeedingLog> = {}): HistoryEntry {
   }
 }
 
-function makeSupplementEntry(): HistoryEntry {
+function makeSupplementEntry(): LogEntry {
   return {
     type: 'supplement',
     id: 1,
@@ -244,4 +244,68 @@ describe('LogEditSheet', () => {
 
     expect(puts[0]?.body).not.toHaveProperty('feed_time')
   })
+
+  it('sends an edited supplement time as wall-clock time without an offset', async () => {
+    const user = userEvent.setup()
+    const puts = capturePuts()
+
+    renderSheet({ entry: makeSupplementEntry() })
+
+    await user.clear(await screen.findByLabelText('Amount'))
+    await user.type(screen.getByLabelText('Amount'), '3')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => {
+      expect(puts).toHaveLength(1)
+    })
+
+    expect(puts[0]?.body).toMatchObject({ amount_given: 3, given_at: '2026-09-07T07:05' })
+  })
+
+  it.each([
+    {
+      entry: makeFeedingEntry(),
+      path: '/api/feeding-logs/:id',
+      status: 422,
+      shown: 'That meal time is not scheduled on this day.',
+    },
+    {
+      entry: makeFeedingEntry(),
+      path: '/api/feeding-logs/:id',
+      status: 500,
+      shown: 'Failed to update feeding log.',
+    },
+    {
+      entry: makeSupplementEntry(),
+      path: '/api/supplement-logs/:id',
+      status: 422,
+      shown: 'The amount given field must not be greater than 99999.99.',
+    },
+    {
+      entry: makeSupplementEntry(),
+      path: '/api/supplement-logs/:id',
+      status: 500,
+      shown: 'Failed to update supplement log.',
+    },
+  ])(
+    'shows $shown when editing a $entry.type fails with $status',
+    async ({ entry, path, status, shown }) => {
+      const user = userEvent.setup()
+      server.use(
+        http.all(path, () =>
+          HttpResponse.json(
+            { message: status === 422 ? shown : 'SQLSTATE[HY000]: internal detail' },
+            { status }
+          )
+        )
+      )
+
+      renderSheet({ entry })
+
+      await user.click(await screen.findByRole('button', { name: 'Save' }))
+
+      expect(await screen.findByText(shown)).toBeInTheDocument()
+      expect(screen.queryByText(/SQLSTATE/)).not.toBeInTheDocument()
+    }
+  )
 })

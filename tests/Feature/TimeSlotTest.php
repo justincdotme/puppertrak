@@ -6,9 +6,13 @@ namespace Tests\Feature;
 
 use App\Models\Dog;
 use App\Models\DogFeedTime;
+use App\Models\DogSupplement;
 use App\Models\DogSupplementTime;
+use App\Models\FeedingLog;
 use App\Models\Supplement;
+use App\Models\TimeSlot;
 use Carbon\Carbon;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -16,6 +20,16 @@ use Tests\TestCase;
 class TimeSlotTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * @return void
+     */
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
 
     /**
      * @return array<string, array{0: list<string>, 1: list<string>|null, 2: list<string>|null, 3: list<string>}>
@@ -38,7 +52,7 @@ class TimeSlotTest extends TestCase
      * @return void
      */
     #[DataProvider('scheduleEdits')]
-    public function test_editing_feed_times_keeps_one_row_per_time(array $initial, ?array $edited, ?array $expectedLive, array $expectedTrashed): void
+    public function test_editing_feed_times_soft_deletes_removed_times_and_adds_new_ones(array $initial, ?array $edited, ?array $expectedLive, array $expectedTrashed): void
     {
         $dog = Dog::factory()->create(['feed_times' => $initial]);
 
@@ -56,27 +70,49 @@ class TimeSlotTest extends TestCase
     }
 
     /**
-     * Logs point at the row, so a time that comes back must come back as the
-     * same row or those logs stay detached from the schedule.
+     * The days between removal and re-adding must stay off the schedule, and a
+     * log must link to the period it was recorded in.
      *
      * @return void
      */
-    public function test_re_adding_a_removed_time_restores_its_row(): void
+    public function test_re_adding_a_removed_time_starts_a_new_period(): void
     {
-        $dog        = Dog::factory()->create(['feed_times' => ['07:00', '18:00']]);
-        $originalId = DogFeedTime::where('dog_id', $dog->id)->where('time', '07:00:00')->value('id');
+        Carbon::setTestNow(Carbon::parse('2026-10-01 00:00'));
+        $dog = Dog::factory()->create(['feed_times' => ['07:00', '18:00']]);
 
+        Carbon::setTestNow(Carbon::parse('2026-10-05 12:00'));
         $dog->update(['feed_times' => ['18:00']]);
+
+        Carbon::setTestNow(Carbon::parse('2026-10-10 12:00'));
         $dog->update(['feed_times' => ['07:00', '18:00']]);
 
-        $this->assertSame($originalId, DogFeedTime::where('dog_id', $dog->id)->where('time', '07:00:00')->value('id'));
-        $this->assertSame(2, DogFeedTime::withTrashed()->where('dog_id', $dog->id)->count());
+        $slots = DogFeedTime::withTrashed()
+            ->where('dog_id', $dog->id)
+            ->where('time', '07:00:00')
+            ->orderBy('id')
+            ->get();
+
+        $this->assertCount(2, $slots);
+
+        $wasScheduled = fn (string $at): bool => $slots->contains(
+            fn (TimeSlot $slot): bool => $slot->wasLiveAt(Carbon::parse($at)),
+        );
+
+        $this->assertTrue($wasScheduled('2026-10-04 07:00'));
+        $this->assertFalse($wasScheduled('2026-10-07 07:00'));
+        $this->assertTrue($wasScheduled('2026-10-11 07:00'));
+
+        $before = FeedingLog::factory()->for($dog)->create(['fed_at' => '2026-10-04 07:10:00', 'feed_time' => '07:00']);
+        $after  = FeedingLog::factory()->for($dog)->create(['fed_at' => '2026-10-11 07:10:00', 'feed_time' => '07:00']);
+
+        $this->assertSame($slots[0]->id, $before->dog_feed_time_id);
+        $this->assertSame($slots[1]->id, $after->dog_feed_time_id);
     }
 
     /**
      * @return void
      */
-    public function test_resubmitting_the_same_times_does_not_move_the_schedule_anchor(): void
+    public function test_resubmitting_the_same_times_leaves_an_earlier_missed_meal_overdue(): void
     {
         $today = Carbon::today();
 
@@ -115,5 +151,38 @@ class TimeSlotTest extends TestCase
             ->assertJsonPath('data.times', null);
 
         $this->assertSame(2, DogSupplementTime::onlyTrashed()->where('dog_supplement_id', $assignmentId)->count());
+    }
+
+    /**
+     * @return void
+     */
+    public function test_re_adding_a_removed_supplement_time_starts_a_new_row(): void
+    {
+        $assignment = DogSupplement::factory()->create(['times' => ['07:00']]);
+
+        $this->putJson("/api/dog-supplements/{$assignment->id}", ['times' => ['18:00']])->assertOk();
+        $this->putJson("/api/dog-supplements/{$assignment->id}", ['times' => ['07:00', '18:00']])
+            ->assertOk()
+            ->assertJsonPath('data.times', ['07:00', '18:00']);
+
+        $rows = DogSupplementTime::withTrashed()
+            ->where('dog_supplement_id', $assignment->id)
+            ->where('time', '07:00:00')
+            ->orderBy('id')
+            ->get();
+
+        $this->assertSame([true, false], $rows->map(fn (DogSupplementTime $slot): bool => $slot->trashed())->all());
+    }
+
+    /**
+     * @return void
+     */
+    public function test_a_supplement_time_cannot_be_live_twice(): void
+    {
+        $assignment = DogSupplement::factory()->create(['times' => ['07:00']]);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        $assignment->timeSlots()->create(['time' => '07:00:00']);
     }
 }

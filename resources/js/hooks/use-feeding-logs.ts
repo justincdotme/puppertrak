@@ -1,18 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  createFeedingLog,
-  deleteFeedingLog,
-  fetchFeedingLogs,
-  updateFeedingLog,
-} from '@/api/feeding-logs'
-import type { FeedingLogFilters, FeedingLogPayload } from '@/api/feeding-logs'
-
-export function useFeedingLogs(filters: FeedingLogFilters = {}) {
-  return useQuery({
-    queryKey: ['feeding-logs', filters],
-    queryFn: () => fetchFeedingLogs(filters),
-  })
-}
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { createFeedingLog, deleteFeedingLog, updateFeedingLog } from '@/api/feeding-logs'
+import type { FeedingLogPayload } from '@/api/feeding-logs'
 
 export interface CreateFeedingLogInput {
   dogId: number
@@ -24,9 +12,9 @@ export function useCreateFeedingLog() {
   return useMutation({
     mutationFn: ({ dogId, payload }: CreateFeedingLogInput) => createFeedingLog(dogId, payload),
     onSuccess: (_log, { dogId }) => {
-      queryClient.invalidateQueries({ queryKey: ['feeding-logs'] })
       queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }
@@ -44,9 +32,9 @@ export function useUpdateFeedingLog() {
   return useMutation({
     mutationFn: ({ id, payload }: UpdateFeedingLogInput) => updateFeedingLog(id, payload),
     onSuccess: (_log, { dogId }) => {
-      queryClient.invalidateQueries({ queryKey: ['feeding-logs'] })
       queryClient.invalidateQueries({ queryKey: dogId ? ['dogs', dogId] : ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }
@@ -61,9 +49,9 @@ export function useDeleteFeedingLog() {
   return useMutation({
     mutationFn: ({ id }: DeleteFeedingLogInput) => deleteFeedingLog(id),
     onSuccess: (_result, { dogId }) => {
-      queryClient.invalidateQueries({ queryKey: ['feeding-logs'] })
       queryClient.invalidateQueries({ queryKey: dogId ? ['dogs', dogId] : ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }
