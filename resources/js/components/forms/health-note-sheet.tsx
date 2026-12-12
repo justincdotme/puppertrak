@@ -2,7 +2,14 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -15,7 +22,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { useNotification } from '@/components/app/use-notification'
-import { isoToLocal, nowLocal, toIso } from '@/lib/datetime'
+import { isoToLocal, nowLocal } from '@/lib/datetime'
 import { useCreateHealthNote, useUpdateHealthNote } from '@/hooks/use-health-notes'
 import type { HealthNote } from '@/api/types'
 
@@ -31,10 +38,19 @@ interface HealthNoteSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   dogId: number
+  dogName?: string
   note?: HealthNote
+  initialWhen?: string
 }
 
-export function HealthNoteSheet({ open, onOpenChange, dogId, note }: HealthNoteSheetProps) {
+export function HealthNoteSheet({
+  open,
+  onOpenChange,
+  dogId,
+  dogName,
+  note,
+  initialWhen,
+}: HealthNoteSheetProps) {
   const createNote = useCreateHealthNote(dogId)
   const updateNote = useUpdateHealthNote(dogId, note?.id ?? 0)
   const { notify } = useNotification()
@@ -55,13 +71,13 @@ export function HealthNoteSheet({ open, onOpenChange, dogId, note }: HealthNoteS
         body: note.body,
       })
     } else {
-      form.reset({ occurred_at: nowLocal(), title: '', body: '' })
+      form.reset({ occurred_at: initialWhen ?? nowLocal(), title: '', body: '' })
     }
-  }, [open, note, form])
+  }, [open, note, initialWhen, form])
 
   function onSubmit(values: HealthNoteValues) {
     const payload = {
-      occurred_at: toIso(values.occurred_at),
+      occurred_at: values.occurred_at,
       title: values.title?.trim() || null,
       body: values.body.trim(),
     }
@@ -84,6 +100,7 @@ export function HealthNoteSheet({ open, onOpenChange, dogId, note }: HealthNoteS
       <SheetContent side="bottom">
         <SheetHeader className="mb-4">
           <SheetTitle>{isEdit ? 'Edit health note' : 'Add illness / injury'}</SheetTitle>
+          {dogName && <SheetDescription>{dogName}</SheetDescription>}
         </SheetHeader>
         <Form {...form}>
           <form className="grid gap-4" onSubmit={form.handleSubmit(onSubmit)}>

@@ -115,11 +115,33 @@ export interface HealthNote {
   body: string
 }
 
-export type HistoryEntry =
-  ({ type: 'feeding' } & FeedingLog) | ({ type: 'supplement' } & SupplementLog)
+export type LogEntry = ({ type: 'feeding' } & FeedingLog) | ({ type: 'supplement' } & SupplementLog)
+
+export interface UnloggedFeeding {
+  type: 'unlogged_feeding'
+  dog_id: number
+  time: string
+  scheduled_at: string
+}
+
+export interface UnloggedSupplement {
+  type: 'unlogged_supplement'
+  dog_id: number
+  dog_supplement_id: number
+  supplement_name: string | null
+  dose: string
+  unit: string
+  time: string | null
+  scheduled_at: string | null
+}
+
+export type HistoryEntry = { dog_name: string } & (
+  LogEntry | ({ type: 'health_note' } & HealthNote) | UnloggedFeeding | UnloggedSupplement
+)
 
 export interface HistoryDay {
   date: string
+  meal_times: { dog_id: number; times: string[] }[]
   entries: HistoryEntry[]
 }
 

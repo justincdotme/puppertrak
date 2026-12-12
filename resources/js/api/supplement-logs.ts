@@ -4,12 +4,6 @@ import type { SupplementLog } from './types'
 
 const unwrap = <T>(res: AxiosResponse<{ data: T }>): T => res.data.data
 
-export interface SupplementLogFilters {
-  dog?: number
-  from?: string
-  to?: string
-}
-
 export interface SupplementLogPayload {
   dog_supplement_id?: number | null
   amount_given: number
@@ -18,14 +12,6 @@ export interface SupplementLogPayload {
   was_skipped?: boolean
   skip_reason?: string | null
   notes?: string | null
-}
-
-export async function fetchSupplementLogs(
-  filters: SupplementLogFilters = {}
-): Promise<SupplementLog[]> {
-  return unwrap(
-    await api.get<{ data: SupplementLog[] }>('/api/supplement-logs', { params: filters })
-  )
 }
 
 export async function createSupplementLog(

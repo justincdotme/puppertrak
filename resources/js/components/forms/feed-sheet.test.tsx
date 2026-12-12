@@ -245,4 +245,72 @@ describe('FeedSheet', () => {
       expect(patches).toEqual([expect.objectContaining({ notes: null })])
     })
   })
+
+  it.each([
+    { status: 422, shown: 'That meal time is not scheduled on this day.' },
+    { status: 500, shown: 'Failed to log feeding.' },
+  ])('shows $shown when creating a feeding fails with $status', async ({ status, shown }) => {
+    const user = userEvent.setup()
+    server.use(
+      http.post('/api/dogs/:dogId/feeding-logs', () =>
+        HttpResponse.json(
+          { message: status === 422 ? shown : 'SQLSTATE[HY000]: internal detail' },
+          { status }
+        )
+      )
+    )
+
+    renderSheet({
+      open: true,
+      plans: [
+        {
+          id: 1,
+          dog_id: 1,
+          food_id: 1,
+          food_name: 'Purina Pro Plan Sensitive Skin',
+          amount: '1.00',
+          unit: 'cup',
+          notes: null,
+        },
+      ],
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Confirm' }))
+
+    expect(await screen.findByText(shown)).toBeInTheDocument()
+    expect(screen.queryByText(/SQLSTATE/)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    { status: 422, shown: 'That meal time is not scheduled on this day.' },
+    { status: 500, shown: 'Failed to update feeding log.' },
+  ])('shows $shown when updating a feeding fails with $status', async ({ status, shown }) => {
+    const user = userEvent.setup()
+    server.use(
+      http.patch('/api/feeding-logs/:id', () =>
+        HttpResponse.json(
+          { message: status === 422 ? shown : 'SQLSTATE[HY000]: internal detail' },
+          { status }
+        )
+      )
+    )
+    const logEntry: FeedingLogEntry = {
+      log_id: 5,
+      logged_at: '2026-09-07T07:05:00-07:00',
+      amount: '1.00',
+      unit: 'cup',
+      food_name: 'Purina',
+      skip_reason: null,
+      was_skipped: false,
+      notes: null,
+    }
+    const entry: FeedingScheduleEntry = { time: '07:00', status: 'fed', logs: [logEntry] }
+
+    renderSheet({ open: true, dogToday: makeDogToday([entry]), entry, logEntry })
+
+    await user.click(await screen.findByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText(shown)).toBeInTheDocument()
+    expect(screen.queryByText(/SQLSTATE/)).not.toBeInTheDocument()
+  })
 })

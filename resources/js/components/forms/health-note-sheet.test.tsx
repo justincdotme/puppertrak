@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import React from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HealthNoteSheet } from './health-note-sheet'
 import { NotificationProvider } from '@/components/app/notifications'
 import type { HealthNote } from '@/api/types'
@@ -44,19 +44,22 @@ async function whenInput(): Promise<HTMLInputElement> {
 }
 
 describe('HealthNoteSheet', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('seeds the event time from the note being edited', async () => {
     renderSheet(BACKDATED_NOTE)
 
     const input = await whenInput()
 
-    expect(new Date(input.value).toISOString()).toBe('2026-09-05T19:30:00.000Z')
+    expect(input.value).toBe('2026-09-05T12:30')
   })
 
-  it('defaults the event time to now for a new note', async () => {
+  it('defaults the event time to now in the app timezone', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-09-07T15:15:00Z') })
     renderSheet()
 
-    const input = await whenInput()
-
-    expect(Date.now() - new Date(input.value).getTime()).toBeLessThan(60_000)
+    expect((await whenInput()).value).toBe('2026-09-07T08:15')
   })
 })

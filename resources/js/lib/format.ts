@@ -1,6 +1,6 @@
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const APP_TIMEZONE = 'America/Los_Angeles'
+export const APP_TIMEZONE = 'America/Los_Angeles'
 
 // The API encodes wall-clock time in the app's own timezone (e.g.
 // "2026-09-06T07:05:00-07:00"). Reading the digits straight out of the
@@ -22,11 +22,11 @@ function parseIsoParts(iso: string) {
   }
 }
 
-function todayInAppTimezone(): string {
+export function todayInAppTimezone(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIMEZONE }).format(new Date())
 }
 
-function addDays(isoDate: string, delta: number): string {
+export function addDays(isoDate: string, delta: number): string {
   const { year, month, day } = parseIsoParts(isoDate)
   const shifted = new Date(year, month - 1, day + delta)
   const mm = String(shifted.getMonth() + 1).padStart(2, '0')

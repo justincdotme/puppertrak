@@ -1,18 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   createSupplementLog,
   deleteSupplementLog,
-  fetchSupplementLogs,
   updateSupplementLog,
 } from '@/api/supplement-logs'
-import type { SupplementLogFilters, SupplementLogPayload } from '@/api/supplement-logs'
-
-export function useSupplementLogs(filters: SupplementLogFilters = {}) {
-  return useQuery({
-    queryKey: ['supplement-logs', filters],
-    queryFn: () => fetchSupplementLogs(filters),
-  })
-}
+import type { SupplementLogPayload } from '@/api/supplement-logs'
 
 export interface CreateSupplementLogInput {
   dogId: number
@@ -25,9 +17,9 @@ export function useCreateSupplementLog() {
     mutationFn: ({ dogId, payload }: CreateSupplementLogInput) =>
       createSupplementLog(dogId, payload),
     onSuccess: (_log, { dogId }) => {
-      queryClient.invalidateQueries({ queryKey: ['supplement-logs'] })
       queryClient.invalidateQueries({ queryKey: ['dogs', dogId] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }
@@ -43,9 +35,9 @@ export function useUpdateSupplementLog() {
   return useMutation({
     mutationFn: ({ id, payload }: UpdateSupplementLogInput) => updateSupplementLog(id, payload),
     onSuccess: (_log, { dogId }) => {
-      queryClient.invalidateQueries({ queryKey: ['supplement-logs'] })
       queryClient.invalidateQueries({ queryKey: dogId ? ['dogs', dogId] : ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }
@@ -60,9 +52,9 @@ export function useDeleteSupplementLog() {
   return useMutation({
     mutationFn: ({ id }: DeleteSupplementLogInput) => deleteSupplementLog(id),
     onSuccess: (_result, { dogId }) => {
-      queryClient.invalidateQueries({ queryKey: ['supplement-logs'] })
       queryClient.invalidateQueries({ queryKey: dogId ? ['dogs', dogId] : ['dogs'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['history'] })
     },
   })
 }

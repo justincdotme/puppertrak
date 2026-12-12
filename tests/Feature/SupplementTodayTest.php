@@ -271,4 +271,24 @@ class SupplementTodayTest extends TestCase
             ->assertJsonPath('data.0.supplements.handled', 1)
             ->assertJsonPath('data.0.alerts.supplements_overdue', false);
     }
+
+    /**
+     * On 2026-03-08 the clocks skip from 02:00 to 03:00, which moves the
+     * scheduled moment but not the time on the schedule.
+     *
+     * @return void
+     */
+    public function test_time_skipped_by_a_clock_change_is_still_tracked(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-03-01 00:00'));
+        $dog = Dog::factory()->create(['feed_times' => null]);
+        DogSupplement::factory()->for($dog)->create(['times' => ['02:30']]);
+
+        Carbon::setTestNow(Carbon::parse('2026-03-08 12:00'));
+
+        $this->getJson("/api/dogs/{$dog->id}/today")
+            ->assertOk()
+            ->assertJsonPath('data.supplements.schedule.0.time', '02:30')
+            ->assertJsonPath('data.supplements.schedule.0.status', 'overdue');
+    }
 }

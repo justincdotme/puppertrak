@@ -22,7 +22,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { MealSlotField } from '@/components/forms/meal-slot-field'
 import { mealSlotPayload, UNSCHEDULED } from '@/lib/meal-slot'
 import { useNotification } from '@/components/app/use-notification'
-import { isoToLocal, nowLocal, todayAtLocal, toIso } from '@/lib/datetime'
+import { isoToLocal, nowLocal, todayAtLocal } from '@/lib/datetime'
+import { validationMessage } from '@/lib/validation-message'
 import {
   useCreateFeedingLog,
   useDeleteFeedingLog,
@@ -34,6 +35,14 @@ import type { DogToday, FeedingLogEntry, FeedingPlan, FeedingScheduleEntry } fro
 
 const UNITS = ['cup', 'g', 'oz', 'scoop'] as const
 
+/** Prefills a feeding for a day other than the one on the dashboard. */
+export interface FeedBackfill {
+  dogName: string
+  when: string
+  mealTime: string | null
+  mealTimes: string[]
+}
+
 interface FeedSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -42,6 +51,7 @@ interface FeedSheetProps {
   plans?: FeedingPlan[]
   entry?: FeedingScheduleEntry
   logEntry?: FeedingLogEntry
+  backfill?: FeedBackfill
 }
 
 interface FeedSheetBodyProps {
@@ -51,6 +61,7 @@ interface FeedSheetBodyProps {
   plans?: FeedingPlan[]
   entry?: FeedingScheduleEntry
   logEntry?: FeedingLogEntry
+  backfill?: FeedBackfill
 }
 
 function initialFedAt(entry?: FeedingScheduleEntry, logEntry?: FeedingLogEntry): string {
@@ -76,6 +87,7 @@ function FeedSheetBody({
   plans,
   entry,
   logEntry,
+  backfill,
 }: FeedSheetBodyProps) {
   const { data: foods } = useFoods()
   const createLog = useCreateFeedingLog()
@@ -89,18 +101,28 @@ function FeedSheetBody({
 
   const scheduleEntries = dogToday?.feedings.schedule ?? []
 
-  const [mealTime, setMealTime] = useState(initialMealTime(scheduleEntries, entry))
+  const mealTimes = backfill?.mealTimes ?? scheduleEntries.map(e => e.time)
+
+  const [mealTime, setMealTime] = useState(
+    backfill ? (backfill.mealTime ?? UNSCHEDULED) : initialMealTime(scheduleEntries, entry)
+  )
   const [foodId, setFoodId] = useState(isEdit ? '' : String(firstPlan?.food_id ?? ''))
   const [amount, setAmount] = useState(logEntry?.amount ?? firstPlan?.amount ?? '')
   const [unit, setUnit] = useState(logEntry?.unit ?? firstPlan?.unit ?? '')
-  const [fedAt, setFedAt] = useState(initialFedAt(entry, logEntry))
+  const [fedAt, setFedAt] = useState(backfill?.when ?? initialFedAt(entry, logEntry))
   const [skipped, setSkipped] = useState(logEntry?.was_skipped ?? false)
   const [reason, setReason] = useState(logEntry?.skip_reason ?? '')
   const [notes, setNotes] = useState(logEntry?.notes ?? '')
   const [error, setError] = useState(false)
+  const [whenError, setWhenError] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   function submit() {
+    if (!fedAt) {
+      setWhenError(true)
+      return
+    }
+
     if (skipped && reason.trim().length < 3) {
       setError(true)
       return
@@ -116,7 +138,7 @@ function FeedSheetBody({
       const patch: Partial<FeedingLogPayload> = {
         amount: skipped ? 0 : Number(amount),
         unit,
-        fed_at: toIso(fedAt),
+        fed_at: fedAt,
         was_skipped: skipped,
         skip_reason: skipped ? reason.trim() : null,
         feed_time: mealSlotPayload(mealTime),
@@ -129,7 +151,7 @@ function FeedSheetBody({
         { id: logId, payload: patch, dogId },
         {
           onSuccess: () => onOpenChange(false),
-          onError: () => notify('Failed to update feeding log.'),
+          onError: error => notify(validationMessage(error, 'Failed to update feeding log.')),
         }
       )
 
@@ -143,7 +165,7 @@ function FeedSheetBody({
           food_id: foodId ? Number(foodId) : null,
           amount: skipped ? 0 : Number(amount),
           unit,
-          fed_at: toIso(fedAt),
+          fed_at: fedAt,
           was_skipped: skipped,
           skip_reason: skipped ? reason.trim() : null,
           notes: trimmedNotes || null,
@@ -152,7 +174,7 @@ function FeedSheetBody({
       },
       {
         onSuccess: () => onOpenChange(false),
-        onError: () => notify('Failed to log feeding.'),
+        onError: error => notify(validationMessage(error, 'Failed to log feeding.')),
       }
     )
   }
@@ -175,7 +197,7 @@ function FeedSheetBody({
   }
 
   const isPending = createLog.isPending || updateLog.isPending || deleteLog.isPending
-  const subtitle = dogToday?.dog.name
+  const subtitle = backfill?.dogName ?? dogToday?.dog.name
 
   return (
     <>
@@ -188,11 +210,7 @@ function FeedSheetBody({
         <p className="text-sm text-muted-foreground">{dogToday.dog.feeding_instructions}</p>
       )}
 
-      <MealSlotField
-        times={scheduleEntries.map(e => e.time)}
-        value={mealTime}
-        onChange={setMealTime}
-      />
+      <MealSlotField times={mealTimes} value={mealTime} onChange={setMealTime} />
 
       <div className="grid gap-2">
         <Label>Food</Label>
@@ -247,8 +265,12 @@ function FeedSheetBody({
           id="feed-fed-at"
           type="datetime-local"
           value={fedAt}
-          onChange={e => setFedAt(e.target.value)}
+          onChange={e => {
+            setFedAt(e.target.value)
+            setWhenError(false)
+          }}
         />
+        {whenError && <p className="text-sm font-medium text-destructive">When did this happen?</p>}
       </div>
 
       <div className="flex items-center justify-between rounded-md border p-3">
@@ -327,6 +349,7 @@ export function FeedSheet({
   plans,
   entry,
   logEntry,
+  backfill,
 }: FeedSheetProps) {
   const [revision, setRevision] = useState(0)
 
@@ -347,6 +370,7 @@ export function FeedSheet({
             plans={plans}
             entry={entry}
             logEntry={logEntry}
+            backfill={backfill}
           />
         )}
       </SheetContent>

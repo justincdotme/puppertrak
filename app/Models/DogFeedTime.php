@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Support\ClockTime;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,20 +13,24 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class DogFeedTime extends TimeSlot
 {
     /**
-     * Finds the dog's row for a time. A time the dog has never had is recorded
-     * as already removed and dated to the dog's creation, so it never reads as
-     * a schedule change.
+     * Finds the dog's row for a time, preferring the period that covers the
+     * given day. A time the dog has never had is recorded as already removed,
+     * so it never reads as having been scheduled.
      *
-     * @param integer $dogId
-     * @param string  $time  HH:MM.
+     * @param integer         $dogId
+     * @param string          $time  HH:MM.
+     * @param CarbonInterface $at    When the meal was logged for.
      *
      * @return self
      */
-    public static function resolveFor(int $dogId, string $time): self
+    public static function resolveFor(int $dogId, string $time, CarbonInterface $at): self
     {
         $stored = ClockTime::toStorage($time);
+        $slots  = self::withTrashed()->where('dog_id', $dogId)->where('time', $stored)->orderBy('id')->get();
 
-        $slot = self::withTrashed()->where('dog_id', $dogId)->where('time', $stored)->first();
+        $slot = $slots->last(
+            fn (self $slot): bool => $slot->wasLiveDuring($at->copy()->startOfDay(), $at->copy()->endOfDay()),
+        ) ?? $slots->last();
 
         if ($slot !== null) {
             return $slot;

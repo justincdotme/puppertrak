@@ -26,11 +26,14 @@ class SupplementLog extends Model
     }
 
     /**
+     * Removed assignments still resolve here so a log keeps its supplement's
+     * name.
+     *
      * @return BelongsTo<DogSupplement, $this>
      */
     public function dogSupplement(): BelongsTo
     {
-        return $this->belongsTo(DogSupplement::class);
+        return $this->belongsTo(DogSupplement::class)->withTrashed();
     }
 
     /**

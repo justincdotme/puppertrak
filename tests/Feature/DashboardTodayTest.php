@@ -462,7 +462,7 @@ class DashboardTodayTest extends TestCase
     /**
      * @return void
      */
-    public function test_pre_anchor_window_is_untracked_while_later_windows_still_alert(): void
+    public function test_meal_time_passed_before_it_was_scheduled_is_untracked_while_later_ones_still_alert(): void
     {
         Carbon::setTestNow(Carbon::parse('today 15:00'));
         Dog::factory()->create(['feed_times' => ['07:00', '18:00']]);
@@ -525,36 +525,30 @@ class DashboardTodayTest extends TestCase
     }
 
     /**
-     * Editing feed_times on an existing dog moves the anchor forward,
-     * turning earlier today's windows into untracked.
+     * Adding a meal must not hide an earlier one that was already missed.
      *
      * @return void
      */
-    public function test_feed_times_edit_moves_anchor_and_earlier_windows_become_untracked(): void
+    public function test_adding_a_meal_time_leaves_an_earlier_missed_meal_overdue(): void
     {
-        $creationTime = Carbon::parse('today 08:00')->subDay();
-        $editTime     = Carbon::parse('today 14:00');
-        $testTime     = Carbon::parse('today 20:01');
-
-        Carbon::setTestNow($creationTime);
+        Carbon::setTestNow(Carbon::parse('2026-10-09 08:00'));
         $dog = Dog::factory()->create(['feed_times' => ['07:00', '18:00']]);
 
-        Carbon::setTestNow($editTime);
+        Carbon::setTestNow(Carbon::parse('2026-10-10 14:00'));
         $dog->update(['feed_times' => ['07:00', '12:00', '18:00']]);
 
-        Carbon::setTestNow($testTime);
-        $response = $this->getJson('/api/dashboard/today');
+        Carbon::setTestNow(Carbon::parse('2026-10-10 20:01'));
+        $response = $this->getJson("/api/dogs/{$dog->id}/today")->assertOk();
 
-        $response->assertOk()
-            ->assertJsonCount(3, 'data.0.feedings.schedule')
-            ->assertJsonPath('data.0.feedings.schedule.0.status', 'untracked')
-            ->assertJsonPath('data.0.feedings.schedule.1.status', 'untracked')
-            ->assertJsonPath('data.0.feedings.schedule.2.status', 'overdue');
+        $this->assertSame(
+            ['overdue', 'untracked', 'overdue'],
+            array_column($response->json('data.feedings.schedule'), 'status'),
+        );
     }
 
     /**
-     * The day after creation all windows are eligible because the anchor
-     * falls on a different calendar day.
+     * Every meal counts the day after creation, because each time was on the
+     * schedule before it came around.
      *
      * @return void
      */

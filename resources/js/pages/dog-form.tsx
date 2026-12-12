@@ -152,7 +152,7 @@ function DogFormInner({ existing }: DogFormInnerProps) {
   const archiveDog = useArchiveDog()
   const unarchiveDog = useUnarchiveDog()
   const createPlan = useCreateFeedingPlan(dogId)
-  const updatePlan = useUpdateFeedingPlan(dogId, existing?.feeding_plans?.[0]?.id ?? 0)
+  const updatePlan = useUpdateFeedingPlan(existing?.feeding_plans?.[0]?.id ?? 0)
 
   const form = useForm<z.input<typeof schema>, unknown, DogFormValues>({
     resolver: zodResolver(schema),

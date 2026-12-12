@@ -96,7 +96,7 @@ export function AssignmentSheet({
 
   const createAssignment = useCreateDogSupplement()
   const updateAssignment = useUpdateDogSupplement(assignment?.id ?? 0)
-  const deleteAssignment = useDeleteDogSupplement(dog?.id ?? 0)
+  const deleteAssignment = useDeleteDogSupplement()
 
   const form = useForm<z.input<typeof schema>, unknown, AssignmentFormValues>({
     resolver: zodResolver(schema),

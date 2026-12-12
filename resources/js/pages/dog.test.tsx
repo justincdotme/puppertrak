@@ -304,12 +304,12 @@ describe('DogPage', () => {
       expect(patches).toHaveLength(1)
     })
 
-    expect(patches[0]?.body.fed_at).toBe(new Date('2026-09-07T07:05:00-07:00').toISOString())
+    expect(patches[0]?.body.fed_at).toBe('2026-09-07T07:05')
   })
 
   it('prefills When with the tapped meal’s scheduled time rather than now', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
-    vi.setSystemTime(new Date(2026, 8, 7, 15, 0, 0))
+    vi.setSystemTime(new Date('2026-09-07T15:00:00-07:00'))
 
     const user = userEvent.setup()
     renderPage()

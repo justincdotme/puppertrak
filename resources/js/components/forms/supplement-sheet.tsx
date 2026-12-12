@@ -1,31 +1,51 @@
 import { useState } from 'react'
-import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { useNotification } from '@/components/app/use-notification'
-import { nowLocal, toIso } from '@/lib/datetime'
+import { nowLocal } from '@/lib/datetime'
 import { useCreateSupplementLog, useUpdateSupplementLog } from '@/hooks/use-supplement-logs'
 import type { DogSupplement, SupplementLog } from '@/api/types'
+
+export type SupplementChoice = Pick<DogSupplement, 'id' | 'supplement_name' | 'dose' | 'unit'>
 
 interface SupplementSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   dogId: number
-  assignment?: DogSupplement
+  dogName?: string
+  assignment?: SupplementChoice
+  initialWhen?: string
   log?: SupplementLog
 }
 
 interface SupplementSheetBodyProps {
   onOpenChange: (open: boolean) => void
   dogId: number
-  assignment?: DogSupplement
+  dogName?: string
+  assignment?: SupplementChoice
+  initialWhen?: string
   log?: SupplementLog
 }
 
-function SupplementSheetBody({ onOpenChange, dogId, assignment, log }: SupplementSheetBodyProps) {
+function SupplementSheetBody({
+  onOpenChange,
+  dogId,
+  dogName,
+  assignment,
+  initialWhen,
+  log,
+}: SupplementSheetBodyProps) {
   const createLog = useCreateSupplementLog()
   const updateLog = useUpdateSupplementLog()
   const { notify } = useNotification()
@@ -34,13 +54,19 @@ function SupplementSheetBody({ onOpenChange, dogId, assignment, log }: Supplemen
 
   const [amount, setAmount] = useState(log?.amount_given ?? assignment?.dose ?? '')
   const [unit, setUnit] = useState(log?.unit ?? assignment?.unit ?? '')
-  const [givenAt, setGivenAt] = useState(nowLocal())
+  const [givenAt, setGivenAt] = useState(initialWhen ?? nowLocal())
   const [skipped, setSkipped] = useState(log?.was_skipped ?? false)
   const [reason, setReason] = useState(log?.skip_reason ?? '')
   const [notes, setNotes] = useState(log?.notes ?? '')
   const [error, setError] = useState(false)
+  const [whenError, setWhenError] = useState(false)
 
   function submit() {
+    if (!givenAt) {
+      setWhenError(true)
+      return
+    }
+
     if (skipped && reason.trim().length < 3) {
       setError(true)
       return
@@ -50,7 +76,7 @@ function SupplementSheetBody({ onOpenChange, dogId, assignment, log }: Supplemen
       dog_supplement_id: assignment?.id ?? log?.dog_supplement_id ?? null,
       amount_given: skipped ? 0 : Number(amount),
       unit,
-      given_at: toIso(givenAt),
+      given_at: givenAt,
       was_skipped: skipped,
       skip_reason: skipped ? reason.trim() : null,
       notes: notes.trim() || null,
@@ -85,6 +111,7 @@ function SupplementSheetBody({ onOpenChange, dogId, assignment, log }: Supplemen
     <>
       <SheetHeader>
         <SheetTitle>{title}</SheetTitle>
+        {dogName && <SheetDescription>{dogName}</SheetDescription>}
       </SheetHeader>
 
       <div className="grid grid-cols-[1fr_7rem] gap-2">
@@ -118,8 +145,12 @@ function SupplementSheetBody({ onOpenChange, dogId, assignment, log }: Supplemen
           id="supp-given-at"
           type="datetime-local"
           value={givenAt}
-          onChange={e => setGivenAt(e.target.value)}
+          onChange={e => {
+            setGivenAt(e.target.value)
+            setWhenError(false)
+          }}
         />
+        {whenError && <p className="text-sm font-medium text-destructive">When did this happen?</p>}
       </div>
 
       <div className="flex items-center justify-between rounded-md border p-3">
@@ -183,7 +214,9 @@ export function SupplementSheet({
   open,
   onOpenChange,
   dogId,
+  dogName,
   assignment,
+  initialWhen,
   log,
 }: SupplementSheetProps) {
   const [revision, setRevision] = useState(0)
@@ -201,7 +234,9 @@ export function SupplementSheet({
             key={revision}
             onOpenChange={onOpenChange}
             dogId={dogId}
+            dogName={dogName}
             assignment={assignment}
+            initialWhen={initialWhen}
             log={log}
           />
         )}

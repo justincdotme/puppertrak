@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -15,18 +22,20 @@ import { Textarea } from '@/components/ui/textarea'
 import { MealSlotField } from '@/components/forms/meal-slot-field'
 import { mealSlotPayload, UNSCHEDULED } from '@/lib/meal-slot'
 import { useNotification } from '@/components/app/use-notification'
-import { isoToLocal, toIso } from '@/lib/datetime'
+import { isoToLocal } from '@/lib/datetime'
+import { validationMessage } from '@/lib/validation-message'
 import { useUpdateFeedingLog, useDeleteFeedingLog } from '@/hooks/use-feeding-logs'
 import { useUpdateSupplementLog, useDeleteSupplementLog } from '@/hooks/use-supplement-logs'
-import type { HistoryEntry } from '@/api/types'
+import type { LogEntry } from '@/api/types'
 
 const UNITS = ['cup', 'g', 'oz', 'scoop', 'pump', 'chew', 'sachet', 'tablet', 'mL', 'mg'] as const
 
 interface LogEditSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  entry: HistoryEntry | null
+  entry: LogEntry | null
   dogId?: number
+  dogName?: string
   feedTimes?: string[]
 }
 
@@ -35,6 +44,7 @@ export function LogEditSheet({
   onOpenChange,
   entry,
   dogId,
+  dogName,
   feedTimes = [],
 }: LogEditSheetProps) {
   if (!entry) return null
@@ -45,6 +55,7 @@ export function LogEditSheet({
         <LogEditBody
           entry={entry}
           dogId={dogId}
+          dogName={dogName}
           feedTimes={feedTimes}
           onClose={() => onOpenChange(false)}
         />
@@ -56,11 +67,13 @@ export function LogEditSheet({
 function LogEditBody({
   entry,
   dogId,
+  dogName,
   feedTimes,
   onClose,
 }: {
-  entry: HistoryEntry
+  entry: LogEntry
   dogId?: number
+  dogName?: string
   feedTimes: string[]
   onClose: () => void
 }) {
@@ -83,9 +96,15 @@ function LogEditBody({
   const [reason, setReason] = useState(entry.skip_reason ?? '')
   const [notes, setNotes] = useState(entry.notes ?? '')
   const [reasonError, setReasonError] = useState(false)
+  const [whenError, setWhenError] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   function save() {
+    if (!timestamp) {
+      setWhenError(true)
+      return
+    }
+
     if (skipped && reason.trim().length < 3) {
       setReasonError(true)
       return
@@ -98,7 +117,7 @@ function LogEditBody({
           payload: {
             amount: skipped ? 0 : Number(amount),
             unit,
-            fed_at: toIso(timestamp),
+            fed_at: timestamp,
             feed_time: mealSlotPayload(mealSlot),
             was_skipped: skipped,
             skip_reason: skipped ? reason.trim() : null,
@@ -108,7 +127,7 @@ function LogEditBody({
         },
         {
           onSuccess: onClose,
-          onError: () => notify('Failed to update feeding log.'),
+          onError: error => notify(validationMessage(error, 'Failed to update feeding log.')),
         }
       )
     } else {
@@ -118,7 +137,7 @@ function LogEditBody({
           payload: {
             amount_given: skipped ? 0 : Number(amount),
             unit,
-            given_at: toIso(timestamp),
+            given_at: timestamp,
             was_skipped: skipped,
             skip_reason: skipped ? reason.trim() : null,
             notes: notes.trim() || null,
@@ -127,7 +146,7 @@ function LogEditBody({
         },
         {
           onSuccess: onClose,
-          onError: () => notify('Failed to update supplement log.'),
+          onError: error => notify(validationMessage(error, 'Failed to update supplement log.')),
         }
       )
     }
@@ -166,13 +185,14 @@ function LogEditBody({
 
   const title =
     entry.type === 'feeding'
-      ? `Edit feeding${entry.food_name ? ` — ${entry.food_name}` : ''}`
-      : `Edit supplement${entry.supplement_name ? ` — ${entry.supplement_name}` : ''}`
+      ? `Edit feeding${entry.food_name ? `: ${entry.food_name}` : ''}`
+      : `Edit supplement${entry.supplement_name ? `: ${entry.supplement_name}` : ''}`
 
   return (
     <>
       <SheetHeader>
         <SheetTitle>{title}</SheetTitle>
+        {dogName && <SheetDescription>{dogName}</SheetDescription>}
       </SheetHeader>
 
       {entry.type === 'feeding' && (
@@ -216,8 +236,12 @@ function LogEditBody({
           id="log-edit-time"
           type="datetime-local"
           value={timestamp}
-          onChange={e => setTimestamp(e.target.value)}
+          onChange={e => {
+            setTimestamp(e.target.value)
+            setWhenError(false)
+          }}
         />
+        {whenError && <p className="text-sm font-medium text-destructive">When did this happen?</p>}
       </div>
 
       <div className="flex items-center justify-between rounded-md border p-3">
