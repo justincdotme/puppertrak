@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\DogTodayResource;
 use App\Models\Dog;
 use App\Services\TodayService;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
@@ -24,7 +26,15 @@ final class DashboardController extends Controller
     public function today(TodayService $todayService, ?Dog $dog = null): DogTodayResource|AnonymousResourceCollection
     {
         if ($dog !== null) {
-            $dog->load(['feedingPlans.food', 'dogSupplements.supplement', 'dogSupplements.timeSlots', 'feedTimeSlots', 'trackingPauses', 'weights']);
+            $dog->load([
+                'feedingPlans.food',
+                'dogSupplements.supplement',
+                'dogSupplements.timeSlots' => fn (Relation $relation) => $relation->withoutGlobalScope(SoftDeletingScope::class),
+                'dogSupplements.schedules',
+                'feedTimeSlots',
+                'trackingPauses',
+                'weights',
+            ]);
 
             return new DogTodayResource($todayService->forDog($dog));
         }

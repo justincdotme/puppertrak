@@ -9,6 +9,8 @@ use App\Models\DogSupplement;
 use App\Models\FeedingLog;
 use App\Models\SupplementLog;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Collection;
 
 final class TodayService
@@ -69,7 +71,15 @@ final class TodayService
     public function forAllDogs(): array
     {
         $dogs = Dog::active()->visible()
-            ->with(['feedingPlans.food', 'dogSupplements.supplement', 'dogSupplements.timeSlots', 'feedTimeSlots', 'trackingPauses', 'weights'])
+            ->with([
+                'feedingPlans.food',
+                'dogSupplements.supplement',
+                'dogSupplements.timeSlots' => fn (Relation $relation) => $relation->withoutGlobalScope(SoftDeletingScope::class),
+                'dogSupplements.schedules',
+                'feedTimeSlots',
+                'trackingPauses',
+                'weights',
+            ])
             ->get();
 
         return $dogs->map(fn (Dog $dog): array => $this->forDog($dog))->values()->all();

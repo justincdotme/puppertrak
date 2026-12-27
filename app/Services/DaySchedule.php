@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\Dog;
 use App\Models\DogSupplement;
+use App\Models\DogSupplementSchedule;
 use App\Models\FeedingLog;
 use App\Models\SupplementLog;
 use App\Models\TimeSlot;
@@ -62,7 +63,7 @@ class DaySchedule
     }
 
     /**
-     * As-needed assignments are left out because they never expect a dose.
+     * As-needed versions never expect a dose, so they produce no entries.
      *
      * @param Dog                            $dog
      * @param iterable<DogSupplement>        $assignments
@@ -76,34 +77,12 @@ class DaySchedule
         $entries = [];
 
         foreach ($assignments as $assignment) {
-            if ($assignment->isAsNeeded()) {
-                continue;
-            }
+            $doses    = $logs->where('dog_supplement_id', $assignment->id)->values();
+            $handover = $this->handoverOn($assignment, $day);
 
-            $doses = $logs->where('dog_supplement_id', $assignment->id)->values();
-            $slots = $this->slotsOn($assignment->timeSlots, $day);
-
-            if (! $this->isDueDay($assignment, $day)) {
-                // A dose given on an off day still shows, but the day expects nothing.
-                if ($doses->isNotEmpty()) {
-                    $entries[] = $this->untimedEntry($assignment, $doses->first(), 'due', false);
-                }
-
-                continue;
-            }
-
-            if ($slots === []) {
-                $entries[] = $this->untimedEntry(
-                    $assignment,
-                    $doses->first(),
-                    $this->untimedStatus($dog, $assignment, $day),
-                    true,
-                );
-
-                continue;
-            }
-
-            array_push($entries, ...$this->timedEntries($dog, $assignment, $slots, $doses, $day));
+            array_push($entries, ...($handover === null
+                ? $this->settledDay($dog, $assignment, $doses, $day)
+                : $this->handoverDay($dog, $assignment, $doses, $day, $handover)));
         }
 
         return $entries;
@@ -154,6 +133,305 @@ class DaySchedule
     }
 
     /**
+     * A day with no schedule change is read against the one version that
+     * applied on it.
+     *
+     * @param Dog                            $dog
+     * @param DogSupplement                  $assignment
+     * @param Collection<int, SupplementLog> $doses
+     * @param CarbonInterface                $day
+     *
+     * @return list<array{assignment: DogSupplement, time: string|null, at: CarbonInterface|null, status: string, log: SupplementLog|null, expected: bool}>
+     */
+    private function settledDay(Dog $dog, DogSupplement $assignment, Collection $doses, CarbonInterface $day): array
+    {
+        $version = $assignment->scheduleAt($day->copy()->endOfDay());
+
+        if ($version === null) {
+            return $this->extraEntries($assignment, $doses);
+        }
+
+        if ($version->isAsNeeded()) {
+            return [];
+        }
+
+        if (! $version->isDueOn($day)) {
+            // A dose given on an off day still shows, but the day expects nothing.
+            return $doses->isEmpty() ? [] : [$this->untimedEntry($assignment, $doses->first(), 'due', false)];
+        }
+
+        $slots = $this->slotsOn($assignment->timeSlots, $day);
+
+        if ($slots === []) {
+            return [$this->untimedEntry($assignment, $doses->first(), $this->untimedStatus($dog, $assignment, $day), true)];
+        }
+
+        return $this->timedEntries($dog, $assignment, $slots, $doses, $day);
+    }
+
+    /**
+     * The latest moment in the day at which the schedule or its dose times
+     * changed. Creating the assignment is not a change.
+     *
+     * @param DogSupplement   $assignment
+     * @param CarbonInterface $day
+     *
+     * @return CarbonInterface|null
+     */
+    private function handoverOn(DogSupplement $assignment, CarbonInterface $day): ?CarbonInterface
+    {
+        $start   = $day->copy()->startOfDay();
+        $end     = $day->copy()->endOfDay();
+        $changes = [];
+
+        foreach ($assignment->schedules as $version) {
+            $changes[] = $version->created_at;
+        }
+
+        foreach ($assignment->timeSlots as $slot) {
+            $changes[] = $slot->created_at;
+            $changes[] = $slot->deleted_at;
+        }
+
+        $handover = null;
+
+        foreach ($changes as $at) {
+            if ($at === null || ! $at->gt($assignment->created_at) || ! $at->between($start, $end)) {
+                continue;
+            }
+
+            if ($handover === null || $at->gt($handover)) {
+                $handover = $at;
+            }
+        }
+
+        return $handover;
+    }
+
+    /**
+     * Doses given before the handover belong to the schedule as it was. The
+     * rest of the day belongs to the schedule as it is.
+     *
+     * @param Dog                            $dog
+     * @param DogSupplement                  $assignment
+     * @param Collection<int, SupplementLog> $doses
+     * @param CarbonInterface                $day
+     * @param CarbonInterface                $handover
+     *
+     * @return list<array{assignment: DogSupplement, time: string|null, at: CarbonInterface|null, status: string, log: SupplementLog|null, expected: bool}>
+     */
+    private function handoverDay(Dog $dog, DogSupplement $assignment, Collection $doses, CarbonInterface $day, CarbonInterface $handover): array
+    {
+        [$before, $after] = $doses->partition(fn (SupplementLog $log): bool => $log->given_at->lt($handover));
+
+        $earlier = $this->entriesBeforeHandover($assignment, $before->values(), $day);
+        $filled  = array_values(array_filter(array_column($earlier, 'time')));
+
+        $entries = [
+            ...$earlier,
+            ...$this->entriesAfterHandover($dog, $assignment, $after->values(), $day, $handover, $filled, $before->isNotEmpty()),
+        ];
+
+        // Timed rows in clock order, then rows with no time.
+        usort($entries, fn (array $a, array $b): int => [$a['time'] === null, $a['time']] <=> [$b['time'] === null, $b['time']]);
+
+        return $entries;
+    }
+
+    /**
+     * Each dose is matched against the schedule that applied when it was
+     * given, so two edits in one day never read a dose against the wrong
+     * version. Old times with no dose are dropped.
+     *
+     * @param DogSupplement                  $assignment
+     * @param Collection<int, SupplementLog> $doses      Doses given before the handover.
+     * @param CarbonInterface                $day
+     *
+     * @return list<array{assignment: DogSupplement, time: string|null, at: CarbonInterface|null, status: string, log: SupplementLog|null, expected: bool}>
+     */
+    private function entriesBeforeHandover(DogSupplement $assignment, Collection $doses, CarbonInterface $day): array
+    {
+        if ($doses->isEmpty()) {
+            return [];
+        }
+
+        $groups      = $this->groupBySchedule($assignment, $doses);
+        $entries     = [];
+        $filledTimes = [];
+
+        foreach ($groups as [$version, $labels, $groupDoses]) {
+            if ($version === null || $version->isAsNeeded() || ! $version->isDueOn($day)) {
+                array_push($entries, ...$this->extraEntries($assignment, $groupDoses));
+
+                continue;
+            }
+
+            if ($labels === []) {
+                $entries[] = $this->untimedEntry($assignment, $groupDoses->first(), 'due', true);
+                array_push($entries, ...$this->extraEntries($assignment, $groupDoses->slice(1)));
+
+                continue;
+            }
+
+            $moments = [];
+
+            foreach ($labels as $label) {
+                if (! in_array($label, $filledTimes, true)) {
+                    $moments[$label] = $this->moment($day, $label);
+                }
+            }
+
+            if ($moments === []) {
+                array_push($entries, ...$this->extraEntries($assignment, $groupDoses));
+
+                continue;
+            }
+
+            ksort($moments);
+
+            [$schedule, $leftover] = $this->matchToWindows($moments, $groupDoses);
+            [$schedule, $unplaced] = $this->claimOpenSlots($schedule, $leftover);
+
+            foreach ($schedule as $time => ['at' => $at, 'log' => $log]) {
+                if ($log !== null) {
+                    $entries[] = [
+                        'assignment' => $assignment,
+                        'time'       => $time,
+                        'at'         => $at,
+                        'status'     => $this->doseStatus($log),
+                        'log'        => $log,
+                        'expected'   => true,
+                    ];
+
+                    $filledTimes[] = $time;
+                }
+            }
+
+            array_push($entries, ...$this->extraEntries($assignment, $unplaced));
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Doses are grouped by the schedule version and time slots that applied
+     * when each was given, so a dose is judged against the schedule it was
+     * recorded under.
+     *
+     * @param DogSupplement                  $assignment
+     * @param Collection<int, SupplementLog> $doses
+     *
+     * @return list<array{0: DogSupplementSchedule|null, 1: list<string>, 2: Collection<int, SupplementLog>}>
+     */
+    private function groupBySchedule(DogSupplement $assignment, Collection $doses): array
+    {
+        $groups = [];
+        $order  = [];
+
+        foreach ($doses as $log) {
+            $version = $assignment->scheduleAt($log->given_at);
+
+            $labels = [];
+
+            foreach ($assignment->timeSlots as $slot) {
+                if ($slot->wasLiveAt($log->given_at)) {
+                    $labels[] = $slot->label();
+                }
+            }
+
+            sort($labels);
+
+            $key = ($version !== null ? $version->id : 'none') . ':' . implode(',', $labels);
+
+            if (! isset($groups[$key])) {
+                $groups[$key] = [$version, $labels, collect()];
+                $order[]      = $key;
+            }
+
+            $groups[$key][2]->push($log);
+        }
+
+        return array_map(fn (string $key): array => $groups[$key], $order);
+    }
+
+    /**
+     * Times at or before the handover cannot be missed, because the schedule
+     * did not ask for them when they came around. They are listed so a dose
+     * can still be recorded, unless one was already given that day.
+     *
+     * @param Dog                            $dog
+     * @param DogSupplement                  $assignment
+     * @param Collection<int, SupplementLog> $doses       Doses given at or after the handover.
+     * @param CarbonInterface                $day
+     * @param CarbonInterface                $handover
+     * @param list<string>                   $filled      Times already filled before the handover.
+     * @param boolean                        $dosedBefore Whether any dose was given before the handover.
+     *
+     * @return list<array{assignment: DogSupplement, time: string|null, at: CarbonInterface|null, status: string, log: SupplementLog|null, expected: bool}>
+     */
+    private function entriesAfterHandover(
+        Dog $dog,
+        DogSupplement $assignment,
+        Collection $doses,
+        CarbonInterface $day,
+        CarbonInterface $handover,
+        array $filled,
+        bool $dosedBefore,
+    ): array {
+        $version = $assignment->scheduleAt($handover);
+
+        if ($version === null || $version->isAsNeeded() || ! $version->isDueOn($day)) {
+            return $this->extraEntries($assignment, $doses);
+        }
+
+        $times = [];
+
+        foreach ($assignment->timeSlots as $slot) {
+            if ($slot->wasLiveAt($handover)) {
+                $times[] = $slot->label();
+            }
+        }
+
+        if ($times === []) {
+            if ($doses->isEmpty() && $dosedBefore) {
+                return [];
+            }
+
+            $isToday = now()->lte($day->copy()->endOfDay());
+
+            return [
+                $this->untimedEntry($assignment, $doses->first(), $isToday ? 'due' : 'untracked', $isToday || $doses->isNotEmpty()),
+                ...$this->extraEntries($assignment, $doses->slice(1)),
+            ];
+        }
+
+        $tracked = [];
+        $open    = [];
+
+        foreach (array_diff($times, $filled) as $time) {
+            $at = $this->moment($day, $time);
+
+            if ($at->lte($handover)) {
+                if (! $dosedBefore) {
+                    $open[$time] = ['at' => $at, 'log' => null];
+                }
+
+                continue;
+            }
+
+            if ($assignment->wasLiveAt($at) && ! $dog->wasPausedAt($at)) {
+                $tracked[$time] = $at;
+            } else {
+                $open[$time] = ['at' => $at, 'log' => null];
+            }
+        }
+
+        ksort($tracked);
+
+        return $this->matchedEntries($assignment, $tracked, $open, $doses);
+    }
+
+    /**
      * @param Dog                            $dog
      * @param DogSupplement                  $assignment
      * @param array<string, TimeSlot>        $slots
@@ -164,24 +442,37 @@ class DaySchedule
      */
     private function timedEntries(Dog $dog, DogSupplement $assignment, array $slots, Collection $doses, CarbonInterface $day): array
     {
-        $tracked   = [];
-        $untracked = [];
+        $tracked = [];
+        $open    = [];
 
         foreach ($slots as $time => $slot) {
             $at = $this->moment($day, $time);
 
-            if ($slot->wasLiveAt($at) && $assignment->wasScheduledAt($at) && ! $dog->wasPausedAt($at)) {
+            if ($slot->wasLiveAt($at) && $assignment->wasLiveAt($at) && ! $dog->wasPausedAt($at)) {
                 $tracked[$time] = $at;
             } else {
-                $untracked[$time] = ['at' => $at, 'log' => null];
+                $open[$time] = ['at' => $at, 'log' => null];
             }
         }
 
-        // Untracked times stay out of matching so they cannot claim a dose that
+        return $this->matchedEntries($assignment, $tracked, $open, $doses);
+    }
+
+    /**
+     * @param DogSupplement                                                      $assignment
+     * @param array<string, CarbonInterface>                                     $tracked    Times that can be missed.
+     * @param array<string, array{at: CarbonInterface, log: SupplementLog|null}> $open       Times that are listed but cannot be missed.
+     * @param Collection<int, SupplementLog>                                     $doses
+     *
+     * @return list<array{assignment: DogSupplement, time: string|null, at: CarbonInterface|null, status: string, log: SupplementLog|null, expected: bool}>
+     */
+    private function matchedEntries(DogSupplement $assignment, array $tracked, array $open, Collection $doses): array
+    {
+        // Open times stay out of matching so they cannot claim a dose that
         // belongs to a later tracked time.
         [$schedule, $leftover] = $this->matchToWindows($tracked, $doses);
 
-        $schedule += $untracked;
+        $schedule += $open;
         ksort($schedule);
 
         [$schedule, $unplaced] = $this->claimOpenSlots($schedule, $leftover);
@@ -197,17 +488,13 @@ class DaySchedule
                 'at'         => $at,
                 'status'     => $log === null ? $this->unfilledStatus($at, $isTracked) : $this->doseStatus($log),
                 'log'        => $log,
-                // A dose given against an untracked time makes that time count,
+                // A dose given against an open time makes that time count,
                 // so handled never exceeds expected.
                 'expected' => $isTracked || $log !== null,
             ];
         }
 
-        foreach ($unplaced as $log) {
-            $entries[] = $this->untimedEntry($assignment, $log, 'due', false);
-        }
-
-        return $entries;
+        return [...$entries, ...$this->extraEntries($assignment, $unplaced)];
     }
 
     /**
@@ -263,6 +550,25 @@ class DaySchedule
     }
 
     /**
+     * Doses the schedule did not expect still show on the day.
+     *
+     * @param DogSupplement           $assignment
+     * @param iterable<SupplementLog> $logs
+     *
+     * @return list<array{assignment: DogSupplement, time: null, at: null, status: string, log: SupplementLog|null, expected: bool}>
+     */
+    private function extraEntries(DogSupplement $assignment, iterable $logs): array
+    {
+        $entries = [];
+
+        foreach ($logs as $log) {
+            $entries[] = $this->untimedEntry($assignment, $log, 'due', false);
+        }
+
+        return $entries;
+    }
+
+    /**
      * A dose with no set time is due all day, so a day only counts against it
      * once that day is over and was tracked from start to end.
      *
@@ -281,7 +587,7 @@ class DaySchedule
             return 'due';
         }
 
-        $tracked = $assignment->wasScheduledAt($start)
+        $tracked = $assignment->wasLiveAt($start)
             && $assignment->wasLiveAt($end)
             && ! $dog->wasPausedDuring($start, $end);
 
@@ -355,30 +661,6 @@ class DaySchedule
         ksort($byTime);
 
         return $byTime;
-    }
-
-    /**
-     * @param DogSupplement   $assignment
-     * @param CarbonInterface $day
-     *
-     * @return boolean
-     */
-    private function isDueDay(DogSupplement $assignment, CarbonInterface $day): bool
-    {
-        if ($assignment->frequency === 'daily') {
-            return true;
-        }
-
-        $startDate = $assignment->start_date;
-        $interval  = $assignment->interval_days;
-
-        if ($startDate === null || $interval === null || $interval < 1) {
-            return false;
-        }
-
-        $elapsed = (int) $startDate->copy()->startOfDay()->diffInDays($day->copy()->startOfDay(), false);
-
-        return $elapsed >= 0 && $elapsed % $interval === 0;
     }
 
     /**

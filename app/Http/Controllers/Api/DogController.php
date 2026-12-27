@@ -38,7 +38,7 @@ final class DogController extends Controller
         }
 
         return DogResource::collection(
-            $query->with(['feedingPlans.food', 'dogSupplements.supplement', 'dogSupplements.timeSlots', 'feedTimeSlots', 'trackingPauses', 'weights', 'vaccinations.vaccine', 'vetLinks.vet'])->get(),
+            $query->with(['feedingPlans.food', 'dogSupplements.supplement', 'dogSupplements.timeSlots', 'dogSupplements.schedules', 'feedTimeSlots', 'trackingPauses', 'weights', 'vaccinations.vaccine', 'vetLinks.vet'])->get(),
         );
     }
 
@@ -63,7 +63,7 @@ final class DogController extends Controller
      */
     public function show(Dog $dog): DogResource
     {
-        $dog->load(['feedingPlans.food', 'dogSupplements.supplement', 'dogSupplements.timeSlots', 'feedTimeSlots', 'trackingPauses', 'weights', 'vaccinations.vaccine', 'vetLinks.vet']);
+        $dog->load(['feedingPlans.food', 'dogSupplements.supplement', 'dogSupplements.timeSlots', 'dogSupplements.schedules', 'feedTimeSlots', 'trackingPauses', 'weights', 'vaccinations.vaccine', 'vetLinks.vet']);
 
         return new DogResource($dog);
     }

@@ -47,6 +47,7 @@ final class HistoryService
             'feedTimeSlots'            => $withRemoved,
             'dogSupplements'           => $withRemoved,
             'dogSupplements.timeSlots' => $withRemoved,
+            'dogSupplements.schedules',
             'dogSupplements.supplement',
         ]);
 

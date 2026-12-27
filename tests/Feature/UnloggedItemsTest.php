@@ -95,6 +95,16 @@ class UnloggedItemsTest extends TestCase
                 [['2026-10-10 14:00', 'edit', ['interval_days' => 2]]],
                 ['18:00'],
             ],
+            'start date reset later leaves an earlier missed dose in place' => [
+                [...$interval, 'start_date' => '2026-10-08'],
+                [['2026-10-15 12:00', 'edit', ['start_date' => '2026-10-15']]],
+                ['08:00'],
+            ],
+            'made daily later does not add doses to earlier off days' => [
+                [...$interval, 'start_date' => '2026-10-09'],
+                [['2026-10-15 12:00', 'edit', ['frequency' => 'daily']]],
+                [],
+            ],
             'time changed, then removed, after that day' => [
                 ['times' => ['08:00']],
                 [['2026-10-11 12:00', 'edit', ['times' => ['09:00']]], ['2026-10-12 12:00', 'remove', []]],

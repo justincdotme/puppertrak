@@ -212,6 +212,7 @@ export function DogPage() {
                   key={entry.time}
                   time={entry.time}
                   status={entry.status}
+                  kind="meal"
                   label={`${entry.time} — ${amountLabel} ${foodLabel}`}
                   sublabel={sublabel}
                   loggedAt={null}
@@ -292,6 +293,7 @@ export function DogPage() {
                   key={`${entry.dog_supplement_id}-${entry.time ?? entry.log_id ?? 'untimed'}`}
                   time={entry.time}
                   status={entry.status}
+                  kind="dose"
                   label={`${timePrefix}${doseLabel}`}
                   sublabel={sublabel}
                   loggedAt={entry.logged_at}
