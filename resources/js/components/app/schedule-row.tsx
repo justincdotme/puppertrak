@@ -16,6 +16,7 @@ export interface PortionData {
 interface ScheduleRowProps {
   time: string | null
   status: FeedingScheduleStatus
+  kind: 'meal' | 'dose'
   label: string
   sublabel: string
   loggedAt: string | null
@@ -46,9 +47,6 @@ function StatusIcon({ status }: { status: FeedingScheduleStatus }) {
         </span>
       )
     case 'untracked':
-      return (
-        <span className="block size-7 rounded-full border-[1.5px] border-dashed border-input opacity-50" />
-      )
     case 'due':
     case 'upcoming':
     default:
@@ -100,6 +98,7 @@ function PortionLine({
 export function ScheduleRow({
   time,
   status,
+  kind,
   label,
   sublabel,
   loggedAt,
@@ -109,15 +108,18 @@ export function ScheduleRow({
   action,
 }: ScheduleRowProps) {
   const interactive = !!onClick
-  const untracked = status === 'untracked'
   const hasPortions = portions && portions.length > 0
+  const unrecorded =
+    status === 'untracked'
+      ? time
+        ? `${formatScheduledTime(time)} ${kind} not recorded`
+        : `${kind === 'dose' ? 'Dose' : 'Meal'} not recorded`
+      : null
 
   return (
     <Card
       className={
-        'flex items-center gap-3 p-4' +
-        (interactive ? ' cursor-pointer hover:border-primary' : '') +
-        (untracked ? ' opacity-60' : '')
+        'flex items-center gap-3 p-4' + (interactive ? ' cursor-pointer hover:border-primary' : '')
       }
       onClick={onClick}
       role={interactive ? 'button' : undefined}
@@ -137,7 +139,9 @@ export function ScheduleRow({
           <>
             <span className="block font-semibold">{label}</span>
             <span className="block text-sm text-muted-foreground">{sublabel}</span>
-            {untracked && <span className="block text-xs text-muted-foreground">Not tracked</span>}
+            {unrecorded && (
+              <span className="block text-xs text-muted-foreground">{unrecorded}</span>
+            )}
             {loggedAt && (
               <span className="block text-xs text-muted-foreground">at {formatTime(loggedAt)}</span>
             )}

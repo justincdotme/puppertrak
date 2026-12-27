@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 #[Fillable(['dog_id', 'supplement_id', 'dose', 'unit', 'times', 'frequency', 'interval_days', 'start_date', 'notes'])]
 class DogSupplement extends Model
@@ -24,28 +25,20 @@ class DogSupplement extends Model
     use HasFactory;
     use HasLifetime;
 
+    private const array SCHEDULE_FIELDS = ['frequency', 'interval_days', 'start_date'];
+
     /**
      * @return void
      */
     protected static function booted(): void
     {
-        static::creating(function (DogSupplement $assignment): void {
-            $assignment->schedule_set_at ??= $assignment->created_at ?? now();
-        });
-
-        static::updating(function (DogSupplement $assignment): void {
-            if ($assignment->isDirty(['frequency', 'interval_days', 'start_date'])) {
-                $assignment->schedule_set_at = now();
-            }
-        });
-
-        // Times set at creation start with the assignment. Later ones start now.
+        // Rows written at creation start with the assignment. Later ones start now.
         static::created(function (DogSupplement $assignment): void {
-            $assignment->flushTimes($assignment->created_at);
+            $assignment->flushDeferredWrites($assignment->created_at);
         });
 
         static::saved(function (DogSupplement $assignment): void {
-            $assignment->flushTimes();
+            $assignment->flushDeferredWrites();
         });
     }
 
@@ -77,6 +70,34 @@ class DogSupplement extends Model
     }
 
     /**
+     * Ended versions are included because past days are read against them.
+     *
+     * @return HasMany<DogSupplementSchedule, $this>
+     */
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(DogSupplementSchedule::class)->withTrashed()->orderBy('created_at')->orderBy('id');
+    }
+
+    /**
+     * @return DogSupplementSchedule|null
+     */
+    public function currentSchedule(): ?DogSupplementSchedule
+    {
+        return $this->schedules->first(fn (DogSupplementSchedule $version): bool => ! $version->trashed());
+    }
+
+    /**
+     * @param CarbonInterface $at
+     *
+     * @return DogSupplementSchedule|null
+     */
+    public function scheduleAt(CarbonInterface $at): ?DogSupplementSchedule
+    {
+        return $this->schedules->first(fn (DogSupplementSchedule $version): bool => $version->wasLiveAt($at));
+    }
+
+    /**
      * @return boolean
      */
     public function isAsNeeded(): bool
@@ -85,16 +106,27 @@ class DogSupplement extends Model
     }
 
     /**
-     * Days before the last schedule change cannot be judged, because the
-     * schedule they followed is not kept.
-     *
-     * @param CarbonInterface $at
-     *
-     * @return boolean
+     * @return Attribute<string|null, string|null>
      */
-    public function wasScheduledAt(CarbonInterface $at): bool
+    protected function frequency(): Attribute
     {
-        return $this->wasLiveAt($at) && $this->schedule_set_at !== null && $this->schedule_set_at->lte($at);
+        return $this->deferredAttribute('frequency', fn (): ?string => $this->currentSchedule()?->frequency);
+    }
+
+    /**
+     * @return Attribute<int|null, int|null>
+     */
+    protected function intervalDays(): Attribute
+    {
+        return $this->deferredAttribute('interval_days', fn (): ?int => $this->currentSchedule()?->interval_days);
+    }
+
+    /**
+     * @return Attribute<CarbonInterface|null, CarbonInterface|string|null>
+     */
+    protected function startDate(): Attribute
+    {
+        return $this->deferredAttribute('start_date', fn (): ?CarbonInterface => $this->currentSchedule()?->start_date);
     }
 
     /**
@@ -104,6 +136,7 @@ class DogSupplement extends Model
     {
         return $this->deferredAttribute('times', function (): ?array {
             $labels = $this->timeSlots
+                ->reject(fn (DogSupplementTime $slot): bool => $slot->trashed())
                 ->map(fn (DogSupplementTime $slot): string => $slot->label())
                 ->sort()
                 ->values()
@@ -119,27 +152,72 @@ class DogSupplement extends Model
     protected function casts(): array
     {
         return [
-            'dose'            => 'decimal:2',
-            'interval_days'   => 'integer',
-            'start_date'      => 'date:Y-m-d',
-            'schedule_set_at' => 'datetime',
+            'dose' => 'decimal:2',
         ];
     }
 
     /**
-     * @param CarbonInterface|null $stamp Timestamp for new slot rows instead of now.
+     * @param CarbonInterface|null $stamp Timestamp for new rows instead of now.
      *
      * @return void
      */
-    private function flushTimes(?CarbonInterface $stamp = null): void
+    private function flushDeferredWrites(?CarbonInterface $stamp = null): void
     {
         $writes = $this->pullDeferredWrites();
 
-        if (! array_key_exists('times', $writes)) {
+        $this->syncSchedule(array_intersect_key($writes, array_flip(self::SCHEDULE_FIELDS)), $stamp);
+
+        if (array_key_exists('times', $writes)) {
+            app(TimeSlotSync::class)->sync($this->timeSlots(), $writes['times'] ?? [], $stamp);
+            $this->unsetRelation('timeSlots');
+        }
+    }
+
+    /**
+     * The old version ends at the same instant the new one starts, so every
+     * moment belongs to exactly one version.
+     *
+     * @param array<string, mixed> $changes Submitted schedule fields.
+     * @param CarbonInterface|null $stamp   Start of the first version instead of now.
+     *
+     * @return void
+     */
+    private function syncSchedule(array $changes, ?CarbonInterface $stamp): void
+    {
+        $current = $this->currentSchedule();
+
+        $wanted = [
+            'frequency'     => $current?->frequency,
+            'interval_days' => $current?->interval_days,
+            'start_date'    => $current?->start_date?->toDateString(),
+            ...$changes,
+        ];
+
+        $wanted['frequency'] ??= 'as_needed';
+        $wanted['interval_days'] = $wanted['interval_days'] === null ? null : (int) $wanted['interval_days'];
+        $wanted['start_date']    = $wanted['start_date'] === null ? null : Carbon::parse($wanted['start_date'])->toDateString();
+
+        $unchanged = $current !== null
+            && $current->frequency === $wanted['frequency']
+            && $current->interval_days === $wanted['interval_days']
+            && $current->start_date?->toDateString() === $wanted['start_date'];
+
+        if ($unchanged) {
             return;
         }
 
-        app(TimeSlotSync::class)->sync($this->timeSlots(), $writes['times'] ?? [], $stamp);
-        $this->unsetRelation('timeSlots');
+        $startsAt = $current === null ? ($stamp ?? now()) : now();
+
+        if ($current !== null) {
+            $current->setAttribute($current->getDeletedAtColumn(), $startsAt);
+            $current->save();
+        }
+
+        $version = $this->schedules()->make($wanted);
+        $version->setCreatedAt($startsAt);
+        $version->setUpdatedAt($startsAt);
+        $version->save();
+
+        $this->unsetRelation('schedules');
     }
 }

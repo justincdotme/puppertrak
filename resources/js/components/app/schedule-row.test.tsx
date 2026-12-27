@@ -10,6 +10,7 @@ describe('ScheduleRow', () => {
       <ScheduleRow
         time="07:00"
         status="fed"
+        kind="meal"
         label="7:00 AM — 1 cup Purina"
         sublabel="Logged"
         loggedAt="2026-09-07T07:05:00-07:00"
@@ -25,6 +26,7 @@ describe('ScheduleRow', () => {
       <ScheduleRow
         time="18:00"
         status="upcoming"
+        kind="meal"
         label="6:00 PM — 1 cup Purina"
         sublabel="Upcoming"
         loggedAt={null}
@@ -35,25 +37,43 @@ describe('ScheduleRow', () => {
     expect(screen.queryByText(/^at /)).not.toBeInTheDocument()
   })
 
-  it('renders untracked rows dimmed with a not tracked annotation and stays tappable', async () => {
-    const user = userEvent.setup()
-    const onClick = vi.fn()
+  it.each([
+    ['meal', '12:30', '12:30 PM meal not recorded'],
+    ['dose', '06:00', '6:00 AM dose not recorded'],
+    ['dose', null, 'Dose not recorded'],
+  ] as const)('labels an unrecorded %s at %s', (kind, time, caption) => {
+    render(
+      <ScheduleRow
+        time={time}
+        status="untracked"
+        kind={kind}
+        label="Row"
+        sublabel="Sub"
+        loggedAt={null}
+      />
+    )
 
+    expect(screen.getByText(caption)).toBeInTheDocument()
+    expect(screen.queryByText('Not tracked')).not.toBeInTheDocument()
+  })
+
+  it('shows an unrecorded row at full strength and keeps it tappable', async () => {
+    const onClick = vi.fn()
+    const user = userEvent.setup()
     render(
       <ScheduleRow
         time="12:30"
         status="untracked"
-        label="12:30 PM — 1 cup Purina"
-        sublabel="Upcoming"
+        kind="meal"
+        label="Row"
+        sublabel="Sub"
         loggedAt={null}
         onClick={onClick}
       />
     )
 
-    expect(screen.getByText('Not tracked')).toBeInTheDocument()
-
     const row = screen.getByRole('button')
-    expect(row.className).toContain('opacity-60')
+    expect(row.outerHTML).not.toContain('opacity')
 
     await user.click(row)
     expect(onClick).toHaveBeenCalledTimes(1)
@@ -64,6 +84,7 @@ describe('ScheduleRow', () => {
       <ScheduleRow
         time={null}
         status="due"
+        kind="dose"
         label="1.00 chew Cosequin"
         sublabel="Every day"
         loggedAt={null}
@@ -105,6 +126,7 @@ describe('ScheduleRow', () => {
       <ScheduleRow
         time="07:00"
         status="fed"
+        kind="meal"
         label="plan fallback"
         sublabel="Logged"
         loggedAt={null}

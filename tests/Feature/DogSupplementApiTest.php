@@ -10,6 +10,7 @@ use App\Models\Supplement;
 use App\Models\SupplementLog;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -28,17 +29,17 @@ class DogSupplementApiTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: array<string, mixed>, 1: string}>
+     * @return array<string, array{0: array<string, mixed>, 1: int}>
      */
     public static function assignmentEdits(): array
     {
         return [
-            'changing the interval moves it'   => [['interval_days' => 5], '2026-10-10 12:00:00'],
-            'changing the start date moves it' => [['start_date' => '2026-10-04'], '2026-10-10 12:00:00'],
-            'changing the dose does not'       => [['dose' => 3], '2026-10-01 12:00:00'],
+            'changing the interval moves it'   => [['interval_days' => 5], 2],
+            'changing the start date moves it' => [['start_date' => '2026-10-04'], 2],
+            'changing the dose does not'       => [['dose' => 3], 1],
             'resubmitting the same schedule'   => [
                 ['frequency' => 'interval', 'interval_days' => 2, 'start_date' => '2026-10-02'],
-                '2026-10-01 12:00:00',
+                1,
             ],
         ];
     }
@@ -168,12 +169,12 @@ class DogSupplementApiTest extends TestCase
 
     /**
      * @param array<string, mixed> $payload  Fields to submit.
-     * @param string               $expected Expected schedule_set_at.
+     * @param integer              $versions Schedule versions expected afterwards.
      *
      * @return void
      */
     #[DataProvider('assignmentEdits')]
-    public function test_schedule_set_at_follows_schedule_changes_only(array $payload, string $expected): void
+    public function test_a_schedule_version_is_added_only_when_the_schedule_changes(array $payload, int $versions): void
     {
         Carbon::setTestNow(Carbon::parse('2026-10-01 12:00'));
         $assignment = DogSupplement::factory()->create([
@@ -183,9 +184,29 @@ class DogSupplementApiTest extends TestCase
         ]);
 
         Carbon::setTestNow(Carbon::parse('2026-10-10 12:00'));
-        $this->putJson("/api/dog-supplements/{$assignment->id}", $payload)->assertOk();
+        $response = $this->putJson("/api/dog-supplements/{$assignment->id}", $payload)->assertOk();
 
-        $this->assertDatabaseHas('dog_supplements', ['id' => $assignment->id, 'schedule_set_at' => $expected]);
+        $expected = [
+            'frequency'     => 'interval',
+            'interval_days' => 2,
+            'start_date'    => '2026-10-02',
+            ...array_intersect_key($payload, array_flip(['frequency', 'interval_days', 'start_date'])),
+        ];
+
+        $response->assertJsonPath('data.frequency', $expected['frequency'])
+            ->assertJsonPath('data.interval_days', $expected['interval_days'])
+            ->assertJsonPath('data.start_date', $expected['start_date']);
+
+        $rows = DB::table('dog_supplement_schedules')->where('dog_supplement_id', $assignment->id)->orderBy('id')->get();
+
+        $this->assertCount($versions, $rows);
+        $this->assertSame('2026-10-01 12:00:00', $rows[0]->created_at);
+
+        if ($versions === 2) {
+            $this->assertSame('2026-10-10 12:00:00', $rows[0]->deleted_at);
+            $this->assertSame('2026-10-10 12:00:00', $rows[1]->created_at);
+            $this->assertNull($rows[1]->deleted_at);
+        }
     }
 
     /**

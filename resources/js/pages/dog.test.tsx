@@ -217,11 +217,11 @@ describe('DogPage', () => {
     })
   })
 
-  it('renders an untracked feeding window dimmed with a not tracked annotation', async () => {
+  it('labels a feeding window with no record as meal not recorded', async () => {
     renderPage()
 
     await waitFor(() => {
-      expect(screen.getByText('Not tracked')).toBeInTheDocument()
+      expect(screen.getByText('12:30 PM meal not recorded')).toBeInTheDocument()
     })
   })
 
@@ -244,10 +244,10 @@ describe('DogPage', () => {
     renderPage()
 
     await waitFor(() => {
-      expect(screen.getByText('Not tracked')).toBeInTheDocument()
+      expect(screen.getByText('12:30 PM meal not recorded')).toBeInTheDocument()
     })
 
-    await user.click(screen.getByText('Not tracked'))
+    await user.click(screen.getByText('12:30 PM meal not recorded'))
 
     await waitFor(() => {
       expect(screen.getByText('Log a feeding')).toBeInTheDocument()
@@ -479,6 +479,28 @@ describe('DogPage', () => {
       expect(screen.getByText('1.00 chew Cosequin')).toBeInTheDocument()
     })
     expect(screen.getByText('Every day')).toBeInTheDocument()
+  })
+
+  it('labels an unrecorded supplement dose as a dose, not a meal', async () => {
+    serveMapleSupplementSchedule([
+      {
+        dog_supplement_id: 1,
+        supplement_name: 'Fish oil',
+        dose: '1.00',
+        unit: 'pump',
+        time: '06:00',
+        status: 'untracked',
+        log_id: null,
+        logged_at: null,
+        skip_reason: null,
+      },
+    ])
+
+    renderPage()
+
+    await waitFor(() => {
+      expect(screen.getByText('6:00 AM dose not recorded')).toBeInTheDocument()
+    })
   })
 
   it('lists an assignment with nothing due today so it does not vanish after saving', async () => {

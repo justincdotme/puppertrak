@@ -63,6 +63,18 @@ class HistoryMigrationTest extends TestCase
             'updated_at'    => '2026-10-01 12:00:00',
         ]);
 
+        $intervalId = DB::table('dog_supplements')->insertGetId([
+            'dog_id'        => $tracked,
+            'supplement_id' => $supplementId,
+            'dose'          => 2,
+            'unit'          => 'ml',
+            'frequency'     => 'interval',
+            'interval_days' => 3,
+            'start_date'    => '2026-09-10',
+            'created_at'    => '2026-09-08 09:00:00',
+            'updated_at'    => null,
+        ]);
+
         $this->migrate(true);
 
         $pauses = DB::table('dog_tracking_pauses')->orderBy('dog_id')->orderBy('id')->get()
@@ -80,7 +92,28 @@ class HistoryMigrationTest extends TestCase
         ], $pauses);
 
         $this->assertDatabaseHas('dog_feed_times', ['id' => $slotId, 'time' => '07:30:00', 'created_at' => '2026-09-07 10:00:00', 'deleted_at' => null]);
-        $this->assertDatabaseHas('dog_supplements', ['id' => $assignmentId, 'schedule_set_at' => '2026-10-01 12:00:00', 'deleted_at' => null]);
+        $this->assertDatabaseHas('dog_supplements', ['id' => $assignmentId, 'deleted_at' => null]);
+        $this->assertDatabaseHas('dog_supplement_schedules', [
+            'dog_supplement_id' => $assignmentId,
+            'frequency'         => 'daily',
+            'interval_days'     => null,
+            'start_date'        => null,
+            'created_at'        => '2026-10-01 12:00:00',
+            'deleted_at'        => null,
+        ]);
+
+        $this->assertDatabaseHas('dog_supplement_schedules', [
+            'dog_supplement_id' => $intervalId,
+            'frequency'         => 'interval',
+            'interval_days'     => 3,
+            'start_date'        => '2026-09-10',
+            'created_at'        => '2026-09-08 09:00:00',
+            'deleted_at'        => null,
+        ]);
+
+        foreach (['frequency', 'interval_days', 'start_date', 'schedule_set_at'] as $column) {
+            $this->assertFalse(Schema::hasColumn('dog_supplements', $column), "dog_supplements.{$column} should be dropped");
+        }
 
         foreach (['hidden_at', 'archived_at', 'tracking_paused_at', 'tracking_resumed_at'] as $column) {
             $this->assertFalse(Schema::hasColumn('dogs', $column), "dogs.{$column} should be dropped");

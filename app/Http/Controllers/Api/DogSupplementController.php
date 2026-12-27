@@ -28,7 +28,7 @@ final class DogSupplementController extends Controller
     public function index(Dog $dog): AnonymousResourceCollection
     {
         return DogSupplementResource::collection(
-            $dog->dogSupplements()->with(['supplement', 'timeSlots'])->get(),
+            $dog->dogSupplements()->with(['supplement', 'timeSlots', 'schedules'])->get(),
         );
     }
 
